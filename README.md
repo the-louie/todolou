@@ -1,171 +1,207 @@
-# ToDoLo
+# ToDoLo - Dependency-Driven Task Management
 
-**A smarter TODO app** - ToDoLo is a dependency-driven task management application that revolutionizes productivity by showing users only actionable tasks (those with no unfinished dependencies).
+ToDoLo is a smarter TODO app that revolutionizes productivity by showing users only actionable tasks (those with no unfinished dependencies). Unlike traditional TODO apps that overwhelm users with endless lists, ToDoLo focuses on what can actually be accomplished right now, making it particularly valuable for neurodivergent users and complex project management.
 
-## Vision
-
-Unlike traditional TODO apps that overwhelm users with endless lists, ToDoLo focuses on what can actually be accomplished right now. It's particularly valuable for neurodivergent users and complex project management, where understanding dependencies is crucial for productivity.
-
-## Key Features
+## 🚀 Key Features
 
 - **Focus Mode**: Only shows tasks that can actually be worked on (no unfinished dependencies)
-- **Dependency Management**: Hierarchical task relationships with drag-and-drop editing
-- **Multiple Views**: Tree view, Kanban board, and priority-focused displays
-- **Team Collaboration**: Multi-user projects with organization support
-- **Self-Hosted**: Full data control for organizations concerned about privacy
+- **Dependency Management**: Hierarchical task relationships with visual tree views
+- **Team Collaboration**: Multi-user support with project and organization management
+- **Priority Inheritance**: Tasks inherit priority from their parent dependencies
+- **Modern UI**: Clean, professional interface inspired by Trello
+- **Self-Hosted**: Full data control with Docker deployment
 
-## Technology Stack
+## 🛠 Tech Stack
 
-- **Backend**: Node.js, Express, TypeScript
-- **Frontend**: React, TypeScript, Vite
-- **Database**: PostgreSQL
-- **Deployment**: Docker, Docker Compose
-- **Real-time**: WebSocket connections
-- **Authentication**: JWT with future MFA support
+### Backend
 
-## Quick Start
+- **Node.js** with **Express.js** framework
+- **TypeScript** for type safety
+- **PostgreSQL** database
+- **JWT** authentication
+- **REST API** with WebSocket support
 
-### Prerequisites
+### Frontend
 
-- Node.js 18+ installed
-- npm or yarn package manager
-- Git installed
+- **React 18** with modern hooks
+- **TypeScript** for type safety
+- **React Router** for navigation
+- **Vite** for fast development builds
+
+### Infrastructure
+
+- **Docker** & **Docker Compose** for containerization
+- **ESLint** & **Prettier** for code quality
+- **Jest** for testing
+- **Husky** for pre-commit hooks
+
+## 📋 Prerequisites
+
+- Node.js 18+ and npm
+- Git
 - Docker and Docker Compose (for full development environment)
 
-### Development Setup
+## 🚀 Quick Start
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd todolou
    ```
 
-2. **Install root dependencies** (for tooling)
-   ```bash
-   npm install
-   ```
+2. **Install dependencies**
 
-3. **Set up backend**
    ```bash
+   # Backend dependencies
    cd backend
    npm install
-   cp .env.example .env  # Configure environment variables
-   npm run dev
-   ```
 
-4. **Set up frontend** (in a new terminal)
-   ```bash
-   cd frontend
+   # Frontend dependencies
+   cd ../frontend
    npm install
-   cp .env.example .env  # Configure environment variables
+
+   # Return to root
+   cd ..
+   ```
+
+3. **Set up environment variables**
+
+   ```bash
+   # Copy environment templates
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+
+   # Edit the .env files with your configuration
+   ```
+
+4. **Start development servers**
+
+   ```bash
+   # Backend (Terminal 1)
+   cd backend
+   npm run dev
+
+   # Frontend (Terminal 2)
+   cd frontend
    npm run dev
    ```
 
-5. **Access the application**
+5. **Open your browser**
    - Frontend: http://localhost:3000
    - Backend API: http://localhost:3001
    - Health check: http://localhost:3001/health
 
-### Full Docker Development Environment
+## 🐳 Docker Development (Alternative)
 
-For the complete development environment with database:
+For a complete development environment with database:
 
 ```bash
-# From root directory
+# Start all services
 docker-compose up -d
+
+# View logs
+docker-compose logs -f
 ```
 
-This will start PostgreSQL database, backend API, and frontend application.
-
-## Development Workflow
-
-### Code Quality
-
-- **Linting**: ESLint with TypeScript and React rules
-- **Formatting**: Prettier with consistent styling
-- **Testing**: Jest for unit and integration tests
-- **Pre-commit hooks**: Automatic linting and formatting
-
-### Scripts
-
-- `npm run lint`: Run ESLint
-- `npm run format`: Format code with Prettier
-- `npm run test`: Run tests
-- `npm run build`: Build for production
-
-### Project Structure
+## 📁 Project Structure
 
 ```
 todolou/
 ├── backend/                    # Node.js/Express API server
 │   ├── src/
-│   │   ├── config/           # Configuration files
-│   │   ├── controllers/      # Route controllers
-│   │   ├── middleware/       # Express middleware
-│   │   ├── routes/           # API routes
-│   │   ├── services/         # Business logic
-│   │   ├── types/            # TypeScript type definitions
-│   │   ├── utils/            # Utility functions
-│   │   ├── app.ts            # Express app setup
-│   │   └── server.ts         # Server entry point
-│   └── tests/                # Backend tests
+│   │   ├── config/            # Configuration files
+│   │   ├── controllers/       # Route controllers
+│   │   ├── middleware/        # Express middleware
+│   │   ├── routes/            # API routes
+│   │   ├── services/          # Business logic
+│   │   ├── types/             # TypeScript definitions
+│   │   ├── utils/             # Utility functions
+│   │   └── app.ts             # Express app setup
+│   └── server.ts              # Server entry point
 ├── frontend/                  # React application
-│   ├── public/               # Static assets
+│   ├── public/                # Static assets
 │   ├── src/
-│   │   ├── components/       # React components
-│   │   ├── contexts/        # React contexts
-│   │   ├── hooks/           # Custom React hooks
-│   │   ├── pages/           # Page components
-│   │   ├── services/        # API service layer
-│   │   ├── types/           # TypeScript types
-│   │   ├── utils/          # Utility functions
-│   │   ├── App.tsx         # Main App component
-│   │   └── index.tsx       # Entry point
-│   └── tests/              # Frontend tests
-├── docker/                   # Docker configuration files
-├── docs/                    # Documentation
-└── docker-compose.yml        # Docker Compose configuration
+│   │   ├── components/        # React components
+│   │   ├── contexts/          # React contexts
+│   │   ├── hooks/             # Custom hooks
+│   │   ├── pages/             # Page components
+│   │   ├── services/          # API services
+│   │   ├── types/             # TypeScript types
+│   │   └── utils/             # Utilities
+│   └── App.tsx                # Main App component
+├── docker/                    # Docker configuration
+├── docs/                      # Documentation
+└── docker-compose.yml         # Docker services
 ```
 
-## Architecture
+## 🔧 Development Workflow
 
-### Core Concept
+### Code Quality
 
-ToDoLo's unique selling point is its dependency graph system where tasks form hierarchical relationships. The main "Focus Mode" only displays tasks that have no unfinished dependencies, preventing decision paralysis and ensuring users always know what to work on next.
+```bash
+# Run linting
+npm run lint
 
-### Dependency System
+# Format code
+npm run format
 
-- Tasks can have parent-child relationships
-- Children depend on parents being completed
-- Maximum ancestry depth: 16 levels
-- Circular dependency prevention
-- Priority inheritance from parent tasks
+# Run tests
+npm run test
 
-### Security & Privacy
+# Build for production
+npm run build
+```
 
-- Self-hosted for full data control
-- End-to-end encryption architecture (deferred to future release)
-- JWT-based authentication
-- Future MFA support
+### Pre-commit Hooks
 
-## Contributing
+The project uses Husky for pre-commit hooks to ensure code quality:
 
-1. Follow the development workflow above
-2. Ensure all tests pass: `npm test`
-3. Code follows linting rules: `npm run lint`
-4. Format code: `npm run format`
-5. Pre-commit hooks will enforce quality standards
+- ESLint checks
+- Prettier formatting
+- TypeScript compilation verification
 
-## Documentation
+### Branching Strategy
 
-- [Architecture Overview](./docs/architecture/00_main_architecture.md)
-- [API Documentation](./docs/llm_doc/)
-- [Sprint Planning](./docs/llm_doc/)
+- `main` - Production-ready code
+- `develop` - Development integration branch
+- `feature/*` - Feature branches
+- `sprint/*` - Sprint branches
 
-## License
+## 📚 Documentation
 
-This project is proprietary software developed by the ToDoLo team.
+- **[Architecture Overview](docs/architecture/00_main_architecture.md)** - System design and requirements
+- **[API Documentation](docs/api/)** - REST API specifications
+- **[Development Guide](docs/development/)** - Setup and contribution guidelines
 
-## Contact
+## 🤝 Contributing
 
-For questions or contributions, please refer to the project documentation or create an issue in the repository.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Development Guidelines
+
+- Follow TypeScript best practices
+- Write tests for new features
+- Update documentation for API changes
+- Ensure code passes linting and formatting
+- Use conventional commit messages
+
+## 📄 License
+
+This project is proprietary. See LICENSE file for details.
+
+## 👥 Team
+
+ToDoLo is designed for individual power users who introduce productivity tools to their workplace teams. The application supports seamless team adoption and collaboration.
+
+## 🙏 Acknowledgments
+
+Inspired by successful task management applications like Trello, Todoist, and modern productivity tools. Built with modern web technologies for reliability and performance.
+
+---
+
+_Built with ❤️ for productivity enthusiasts_
