@@ -1,0 +1,25 @@
+[x] Ticket 1: Initialize Project Structure and Development Environment
+[ ] Ticket 2: Design and Implement Database Schema Foundation
+[ ] Ticket 3: Implement Basic Authentication System
+[ ] Ticket 4: Create Basic Project and Task CRUD API
+[ ] Ticket 5: Set Up Docker Development Environment
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]
+[ ]

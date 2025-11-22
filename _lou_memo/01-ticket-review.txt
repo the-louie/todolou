@@ -1,0 +1,3 @@
+I need you to go through @comprehensive_todolou_architecture.md (and glance at @00_main_architecure.md ) to create multiple documents that outline plans for each sprint for this project. in this team we work with 4-day sprints to adjust the workload to fit the sprint-length.
+for each sprint, create a document, and in the document create tickets in mark-down format. these tickets will be the sole basis for the Development so each ticket needs to include all informatino needed to complete it, some team-members have no prior knowlege of the project so all information needs to be in the ticket.
+each ticket should not take more than 4-6 hours to comlete, if a task are expected to take longer divide it up into several independent tickets but note the dependency between them.
