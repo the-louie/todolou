@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react'
+import MainContent from '../components/layout/MainContent'
+import Card from '../components/common/Card'
 
 interface HealthStatus {
   status: string
@@ -34,32 +36,56 @@ const HealthCheck: React.FC = () => {
   }, [])
 
   if (loading) {
-    return <div>Loading health status...</div>
+    return (
+      <MainContent>
+        <div className="loading-container">
+          <div className="loading-spinner" aria-label="Loading health status" />
+        </div>
+      </MainContent>
+    )
   }
 
   if (error) {
     return (
-      <div>
-        <h2>Health Check Failed</h2>
-        <p>Error: {error}</p>
-      </div>
+      <MainContent>
+        <div className="page-header">
+          <h1>Health Check Failed</h1>
+          <p>Error: {error}</p>
+        </div>
+      </MainContent>
     )
   }
 
   return (
-    <div>
-      <h1>ToDoLo Health Check</h1>
+    <MainContent>
+      <div className="page-header">
+        <h1>ToDoLo Health Check</h1>
+      </div>
       {health && (
-        <div>
-          <h2>Status: {health.status}</h2>
-          <p><strong>Service:</strong> {health.service}</p>
-          <p><strong>Version:</strong> {health.version}</p>
-          <p><strong>Environment:</strong> {health.environment}</p>
-          <p><strong>Uptime:</strong> {Math.round(health.uptime)} seconds</p>
-          <p><strong>Timestamp:</strong> {new Date(health.timestamp).toLocaleString()}</p>
-        </div>
+        <Card title="System Status">
+          <div className="health-status">
+            <div className="health-status-item">
+              <strong>Status:</strong> <span className={`status-${health.status.toLowerCase()}`}>{health.status}</span>
+            </div>
+            <div className="health-status-item">
+              <strong>Service:</strong> {health.service}
+            </div>
+            <div className="health-status-item">
+              <strong>Version:</strong> {health.version}
+            </div>
+            <div className="health-status-item">
+              <strong>Environment:</strong> {health.environment}
+            </div>
+            <div className="health-status-item">
+              <strong>Uptime:</strong> {Math.round(health.uptime)} seconds
+            </div>
+            <div className="health-status-item">
+              <strong>Timestamp:</strong> {new Date(health.timestamp).toLocaleString()}
+            </div>
+          </div>
+        </Card>
       )}
-    </div>
+    </MainContent>
   )
 }
 

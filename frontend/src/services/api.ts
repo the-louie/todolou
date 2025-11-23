@@ -46,7 +46,7 @@ class ApiClient {
    * Get authorization header from localStorage
    */
   private getAuthHeader(): string | null {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('todolou_token');
     return token ? `Bearer ${token}` : null;
   }
 
