@@ -138,9 +138,7 @@ describe('ProjectService', () => {
     });
 
     it('should hard delete when softDelete is false', async () => {
-      mockDatabaseConfig.query
-        .mockResolvedValueOnce({ rows: [testProject] }) // Check ownership
-        .mockResolvedValueOnce({ rowCount: 1 }); // Delete
+      mockDatabaseConfig.query.mockResolvedValueOnce({ rowCount: 1 }); // Delete
 
       const result = await projectService.deleteProject(testProjectId, testUserId, false);
 
@@ -173,11 +171,13 @@ describe('ProjectService', () => {
   describe('getProjectStats', () => {
     it('should return project statistics', async () => {
       mockDatabaseConfig.query.mockResolvedValue({
-        rows: [{
-          total_projects: '5',
-          active_projects: '3',
-          archived_projects: '2',
-        }],
+        rows: [
+          {
+            total_projects: '5',
+            active_projects: '3',
+            archived_projects: '2',
+          },
+        ],
       });
 
       const result = await projectService.getProjectStats(testUserId);
