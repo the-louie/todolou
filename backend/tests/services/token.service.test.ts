@@ -2,8 +2,8 @@
  * Token service unit tests
  */
 
-import { TokenService } from '../../src/services/token.service.ts';
-import { JWTPayload } from '../../src/types/auth.types.ts';
+import { TokenService } from '../../src/services/token.service.js';
+import { JWTPayload } from '../../src/types/auth.types.js';
 
 // Mock environment variables
 const mockJwtSecret = 'test-jwt-secret-at-least-32-characters-long-for-security';

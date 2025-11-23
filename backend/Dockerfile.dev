@@ -1,0 +1,37 @@
+# Development Dockerfile for ToDoLo Backend
+# This Dockerfile is optimized for development with hot reloading
+
+# Use Node.js 18 LTS Alpine for smaller image size
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+# Copy package files first for better layer caching
+COPY package*.json ./
+
+# Install dependencies using npm ci for reproducible builds
+RUN npm ci
+
+# Copy source code and configuration files
+COPY src/ ./src/
+COPY tsconfig.json ./
+COPY jest.config.js ./
+COPY migrate-config.cjs ./
+COPY migrations/ ./migrations/
+
+# Create non-root user for security
+RUN chown -R node:node /app
+USER node
+
+# Expose port 3001
+EXPOSE 3001
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+
+# Start development server with nodemon and tsx for hot reloading
+CMD ["npm", "run", "dev"]

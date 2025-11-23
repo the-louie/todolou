@@ -225,7 +225,7 @@ export class ProjectService {
   async deleteProject(
     projectId: string,
     userId: string,
-    softDelete: boolean = false
+    softDelete: boolean = true
   ): Promise<boolean> {
     if (softDelete) {
       // Archive the project instead of deleting

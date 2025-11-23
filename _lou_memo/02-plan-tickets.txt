@@ -1,0 +1,7 @@
+Time to plan for the next ticket in the first sprint (@doc/llm_doc/sprint_1_project_setup.md ) time to implement and solve   @sprint_1_project_setup.md (160-206)
+
+keep the overall plan in mind while implementing@doc/llm_doc/comprehensive_todolou_architecture.md
+
+We will hand this over to the team shortly. make sure that all information needed, including background and future implementations so we don't limit us already. make the plan extensive and detailed, do not include any code or project manager/owner speak, just a clear plan we can hand over to the 10x developers we have in the basement.
+
+Important! Include in the plan **not** to use terminal commands until all other ways to achieve the goal has been exhausted! There is a bug which hangs terminal commands and it will stop the job and delay it a lot, this is not acceptable.

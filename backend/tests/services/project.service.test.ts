@@ -162,7 +162,7 @@ describe('ProjectService', () => {
     });
 
     it('should return false if user does not own project', async () => {
-      mockDatabaseConfig.query.mockResolvedValue({ rows: [{ count: 0 }] });
+      mockDatabaseConfig.query.mockResolvedValue({ rows: [] });
 
       const result = await projectService.userOwnsProject(testProjectId, testUserId);
 

@@ -2,7 +2,7 @@
  * Password service unit tests
  */
 
-import { passwordService } from '../../src/services/password.service.ts';
+import { passwordService } from '../../src/services/password.service.js';
 
 describe('PasswordService', () => {
   const testPassword = 'TestPassword123!';

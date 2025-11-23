@@ -291,7 +291,7 @@ describe('TaskService', () => {
     });
 
     it('should return false if task does not exist', async () => {
-      mockDatabaseConfig.query.mockResolvedValue({ rows: [{ count: 0 }] });
+      mockDatabaseConfig.query.mockResolvedValue({ rows: [] });
 
       const result = await taskService.taskExists(testTaskId);
 
