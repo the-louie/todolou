@@ -1,4 +1,5 @@
 import app from './app.js';
+import databaseConfig from './config/database.js';
 import dotenv from 'dotenv';
 
 // Load environment variables
@@ -8,7 +9,7 @@ const PORT = process.env.PORT || 3001;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // Validate critical environment variables
-const requiredEnvVars = ['JWT_SECRET'];
+const requiredEnvVars = ['JWT_SECRET', 'DATABASE_URL'];
 const missingEnvVars = requiredEnvVars.filter(envVar => !process.env[envVar]);
 
 if (missingEnvVars.length > 0) {
@@ -16,41 +17,59 @@ if (missingEnvVars.length > 0) {
   console.warn('📝 Using placeholder values for development. Set these in production.');
 }
 
-// Start server
-const server = app.listen(PORT, () => {
-  console.log('🚀 ToDoLo Backend Server Started');
-  console.log(`📡 Server running on port ${PORT}`);
-  console.log(`🌍 Environment: ${NODE_ENV}`);
-  console.log(`🏥 Health check: http://localhost:${PORT}/health`);
-  console.log(`📚 API docs: http://localhost:${PORT}`);
-});
+// Initialize database and start server
+async function startServer() {
+  try {
+    // Initialize database connection
+    console.log('🔌 Initializing database connection...');
+    await databaseConfig.initialize();
 
-// Graceful shutdown handling
-process.on('SIGTERM', () => {
-  console.log('🛑 SIGTERM received, shutting down gracefully...');
-  server.close(() => {
-    console.log('✅ Server closed successfully');
-    process.exit(0);
-  });
-});
+    // Start server
+    const server = app.listen(PORT, () => {
+      console.log('🚀 ToDoLo Backend Server Started');
+      console.log(`📡 Server running on port ${PORT}`);
+      console.log(`🌍 Environment: ${NODE_ENV}`);
+      console.log(`🏥 Health check: http://localhost:${PORT}/health`);
+      console.log(`📚 API docs: http://localhost:${PORT}`);
+    });
 
-process.on('SIGINT', () => {
-  console.log('🛑 SIGINT received, shutting down gracefully...');
-  server.close(() => {
-    console.log('✅ Server closed successfully');
-    process.exit(0);
-  });
-});
+    // Graceful shutdown handling
+    const gracefulShutdown = (signal: string) => {
+      console.log(`🛑 ${signal} received, shutting down gracefully...`);
+      server.close(async () => {
+        console.log('✅ Server closed successfully');
+        await databaseConfig.close();
+        process.exit(0);
+      });
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+    return server;
+
+  } catch (error) {
+    console.error('💥 Failed to start server:', error);
+    await databaseConfig.close();
+    process.exit(1);
+  }
+}
 
 // Handle uncaught exceptions
-process.on('uncaughtException', (error) => {
+process.on('uncaughtException', async (error) => {
   console.error('💥 Uncaught Exception:', error);
+  await databaseConfig.close();
   process.exit(1);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', async (reason, promise) => {
   console.error('💥 Unhandled Rejection at:', promise, 'reason:', reason);
+  await databaseConfig.close();
   process.exit(1);
 });
 
-export default server;
+// Start the server
+startServer().catch((error) => {
+  console.error('💥 Failed to start server:', error);
+  process.exit(1);
+});

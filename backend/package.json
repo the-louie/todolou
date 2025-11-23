@@ -14,7 +14,12 @@
     "lint": "eslint src/**/*.ts",
     "lint:fix": "eslint src/**/*.ts --fix",
     "format": "prettier --write src/**/*.ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "migrate": "node-pg-migrate --config-file migrate-config.cjs",
+    "migrate:up": "node-pg-migrate up --config-file migrate-config.cjs",
+    "migrate:down": "node-pg-migrate down --config-file migrate-config.cjs",
+    "migrate:create": "node-pg-migrate create --config-file migrate-config.cjs",
+    "migrate:status": "node-pg-migrate status --config-file migrate-config.cjs"
   },
   "keywords": [
     "todo",
@@ -61,7 +66,8 @@
     "eslint": "^8.53.0",
     "@typescript-eslint/eslint-plugin": "^6.13.1",
     "@typescript-eslint/parser": "^6.13.1",
-    "prettier": "^3.0.3"
+    "prettier": "^3.0.3",
+    "node-pg-migrate": "^7.7.1"
   },
   "jest": {
     "preset": "ts-jest",

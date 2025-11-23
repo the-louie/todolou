@@ -1,4 +1,5 @@
 import express from 'express';
+import HealthCheck from '../utils/healthCheck.js';
 
 const router = express.Router();
 
@@ -16,19 +17,56 @@ router.get('/', (req, res) => {
   res.status(200).json(healthCheck);
 });
 
-// GET /health/ready - Readiness check (for future use with database checks)
-router.get('/ready', (req, res) => {
-  // TODO: Add database connectivity checks in future
-  const readinessCheck = {
-    status: 'ready',
-    timestamp: new Date().toISOString(),
-    checks: {
-      server: 'up',
-      // database: 'pending', // TODO: Add database check
-    },
-  };
+// GET /health/db - Database health check endpoint
+router.get('/db', async (req, res) => {
+  try {
+    const dbHealth = await HealthCheck.performFullHealthCheck();
 
-  res.status(200).json(readinessCheck);
+    const statusCode = dbHealth.overall === 'healthy' ? 200 : 503;
+
+    res.status(statusCode).json({
+      status: dbHealth.overall,
+      timestamp: new Date().toISOString(),
+      checks: dbHealth.checks,
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: 'unhealthy',
+      timestamp: new Date().toISOString(),
+      error: error instanceof Error ? error.message : 'Unknown database health check error',
+    });
+  }
+});
+
+// GET /health/ready - Readiness check with database connectivity
+router.get('/ready', async (req, res) => {
+  try {
+    const dbHealth = await HealthCheck.performFullHealthCheck();
+
+    const readinessCheck = {
+      status: dbHealth.overall === 'healthy' ? 'ready' : 'not ready',
+      timestamp: new Date().toISOString(),
+      checks: {
+        server: 'up',
+        database: dbHealth.overall === 'healthy' ? 'connected' : 'disconnected',
+        databaseDetails: dbHealth.checks,
+      },
+    };
+
+    const statusCode = dbHealth.overall === 'healthy' ? 200 : 503;
+    res.status(statusCode).json(readinessCheck);
+
+  } catch (error) {
+    res.status(503).json({
+      status: 'not ready',
+      timestamp: new Date().toISOString(),
+      checks: {
+        server: 'up',
+        database: 'error',
+      },
+      error: error instanceof Error ? error.message : 'Database readiness check failed',
+    });
+  }
 });
 
 export default router;
