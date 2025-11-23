@@ -211,7 +211,7 @@ describe('AuthService', () => {
     });
 
     it('should return false for non-existent user', async () => {
-      mockDatabaseConfig.query.mockResolvedValue({ rows: [{ count: 0 }] });
+      mockDatabaseConfig.query.mockResolvedValue({ rows: [] });
 
       const result = await authService.userExists(testUser.id);
 

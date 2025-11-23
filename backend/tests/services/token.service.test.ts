@@ -86,7 +86,7 @@ describe('TokenService', () => {
       }, 10);
     });
 
-    it('should identify expired tokens', (done) => {
+    it('should identify expired tokens', async () => {
       const shortLivedService = new TokenService({
         secret: mockJwtSecret,
         expiresIn: '1ms',
@@ -94,10 +94,10 @@ describe('TokenService', () => {
 
       const token = shortLivedService.generateToken(testUserId, testEmail);
 
-      setTimeout(() => {
-        expect(shortLivedService.isTokenExpired(token)).toBe(true);
-        done();
-      }, 10);
+      // Wait for token to expire
+      await new Promise(resolve => setTimeout(resolve, 5));
+
+      expect(shortLivedService.isTokenExpired(token)).toBe(true);
     });
   });
 
@@ -245,7 +245,7 @@ describe('TokenService', () => {
     it('should return correct expiration in seconds', () => {
       const expirationSeconds = tokenService.getDefaultExpirationSeconds();
       expect(typeof expirationSeconds).toBe('number');
-      expect(expirationSeconds).toBe(24 * 60 * 60); // 24 hours in seconds
+      expect(expirationSeconds).toBe(1 * 60 * 60); // 1 hour in seconds (configured in beforeEach)
     });
   });
 });

@@ -6,26 +6,23 @@ import request from 'supertest';
 import express from 'express';
 import { authService } from '../../src/services/auth.service.js';
 import { tokenService } from '../../src/services/token.service.js';
+import { authenticateToken } from '../../src/middleware/auth.middleware.js';
 import authRoutes from '../../src/routes/auth.routes.js';
+import { createTestUser } from '../factories.js';
 
-// Mock services
+// Mock services and middleware
 jest.mock('../../src/services/auth.service.js');
 jest.mock('../../src/services/token.service.js');
+jest.mock('../../src/middleware/auth.middleware.js');
 
 const mockAuthService = authService as jest.Mocked<typeof authService>;
 const mockTokenService = tokenService as jest.Mocked<typeof tokenService>;
+const mockAuthenticateToken = authenticateToken as jest.MockedFunction<typeof authenticateToken>;
 
 describe('Auth Controller Integration Tests', () => {
   let app: express.Application;
 
-  const testUser = {
-    id: '550e8400-e29b-41d4-a716-446655440000',
-    email: 'test@example.com',
-    first_name: 'Test',
-    last_name: 'User',
-    created_at: new Date(),
-    updated_at: new Date(),
-  };
+  const testUser = createTestUser();
 
   beforeEach(() => {
     // Reset all mocks
