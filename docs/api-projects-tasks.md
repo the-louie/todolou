@@ -1,0 +1,767 @@
+# ToDoLo Projects and Tasks API Documentation
+
+## Overview
+
+The Projects and Tasks API provides complete CRUD operations for managing projects and their associated tasks. All endpoints require authentication and enforce ownership-based access control.
+
+### Base URL
+
+```
+/api
+```
+
+### Authentication
+
+All endpoints require JWT authentication. Include the token in the Authorization header or as an HTTP-only cookie.
+
+### Project Ownership
+
+Users can only access projects they own. Task operations are restricted to tasks within the user's projects.
+
+---
+
+## Projects API
+
+### GET /api/projects
+
+Get all projects for the authenticated user.
+
+#### Query Parameters
+
+- `includeArchived` (boolean, optional): Include archived projects (default: false)
+- `page` (number, optional): Page number for pagination (1-based)
+- `limit` (number, optional): Items per page (default: 20)
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "projects": [
+    {
+      "id": "660e8400-e29b-41d4-a716-446655440001",
+      "name": "Project Alpha",
+      "description": "First project",
+      "owner_id": "550e8400-e29b-41d4-a716-446655440000",
+      "is_archived": false,
+      "created_at": "2025-11-23T10:30:00.000Z",
+      "updated_at": "2025-11-23T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 20
+}
+```
+
+---
+
+### GET /api/projects/stats
+
+Get project statistics for the authenticated user.
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Project statistics retrieved successfully",
+  "data": {
+    "total_projects": 5,
+    "active_projects": 3,
+    "archived_projects": 2,
+    "total_tasks": 25,
+    "completed_tasks": 15
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### POST /api/projects
+
+Create a new project.
+
+#### Request Body
+
+```json
+{
+  "name": "New Project",
+  "description": "Project description"
+}
+```
+
+**Field Requirements**:
+
+- `name` (string, required): 1-255 characters
+- `description` (string, optional): 0-10000 characters
+
+#### Response
+
+**Status**: `201 Created`
+
+```json
+{
+  "message": "Project created successfully",
+  "data": {
+    "id": "660e8400-e29b-41d4-a716-446655440001",
+    "name": "New Project",
+    "description": "Project description",
+    "owner_id": "550e8400-e29b-41d4-a716-446655440000",
+    "is_archived": false,
+    "created_at": "2025-11-23T10:30:00.000Z",
+    "updated_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+**400 Bad Request** - Validation Error:
+
+```json
+{
+  "error": "ValidationError",
+  "message": "Input validation failed",
+  "timestamp": "2025-11-23T10:30:00.000Z",
+  "errors": [
+    {
+      "field": "name",
+      "message": "Project name is required"
+    }
+  ]
+}
+```
+
+---
+
+### GET /api/projects/:id
+
+Get a specific project by ID.
+
+#### Path Parameters
+
+- `id` (string, required): Project UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "id": "660e8400-e29b-41d4-a716-446655440001",
+  "name": "Project Alpha",
+  "description": "First project",
+  "owner_id": "550e8400-e29b-41d4-a716-446655440000",
+  "is_archived": false,
+  "created_at": "2025-11-23T10:30:00.000Z",
+  "updated_at": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+**404 Not Found**:
+
+```json
+{
+  "error": "NotFound",
+  "message": "Project not found",
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### PUT /api/projects/:id
+
+Update a project.
+
+#### Path Parameters
+
+- `id` (string, required): Project UUID
+
+#### Request Body
+
+```json
+{
+  "name": "Updated Project Name",
+  "description": "Updated description",
+  "is_archived": false
+}
+```
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Project updated successfully",
+  "data": {
+    "id": "660e8400-e29b-41d4-a716-446655440001",
+    "name": "Updated Project Name",
+    "description": "Updated description",
+    "owner_id": "550e8400-e29b-41d4-a716-446655440000",
+    "is_archived": false,
+    "created_at": "2025-11-23T10:30:00.000Z",
+    "updated_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### DELETE /api/projects/:id
+
+Delete/archive a project.
+
+#### Path Parameters
+
+- `id` (string, required): Project UUID
+
+#### Query Parameters
+
+- `softDelete` (boolean, optional): Archive instead of hard delete (default: true)
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Project archived successfully",
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### PUT /api/projects/:id/archive
+
+Archive a project.
+
+#### Path Parameters
+
+- `id` (string, required): Project UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Project archived successfully",
+  "data": {
+    "id": "660e8400-e29b-41d4-a716-446655440001",
+    "name": "Project Alpha",
+    "is_archived": true,
+    "updated_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### PUT /api/projects/:id/unarchive
+
+Unarchive a project.
+
+#### Path Parameters
+
+- `id` (string, required): Project UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Project unarchived successfully",
+  "data": {
+    "id": "660e8400-e29b-41d4-a716-446655440001",
+    "name": "Project Alpha",
+    "is_archived": false,
+    "updated_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+## Tasks API
+
+### GET /api/projects/:projectId/tasks
+
+Get all tasks for a project.
+
+#### Path Parameters
+
+- `projectId` (string, required): Project UUID
+
+#### Query Parameters
+
+- `status` (string, optional): Filter by task status
+- `priority` (number, optional): Filter by priority (1-4)
+- `assignee_id` (string, optional): Filter by assignee
+- `page` (number, optional): Page number (default: 1)
+- `limit` (number, optional): Items per page (default: 20)
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "tasks": [
+    {
+      "id": "770e8400-e29b-41d4-a716-446655440002",
+      "title": "Implement authentication",
+      "description": "Add JWT authentication system",
+      "project_id": "660e8400-e29b-41d4-a716-446655440001",
+      "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+      "priority": 3,
+      "status": "in_progress",
+      "deadline": "2025-12-01T00:00:00.000Z",
+      "created_at": "2025-11-23T10:30:00.000Z",
+      "updated_at": "2025-11-23T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 20
+}
+```
+
+---
+
+### POST /api/projects/:projectId/tasks
+
+Create a new task in a project.
+
+#### Path Parameters
+
+- `projectId` (string, required): Project UUID
+
+#### Request Body
+
+```json
+{
+  "title": "New Task",
+  "description": "Task description",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "priority": 3,
+  "status": "todo",
+  "deadline": "2025-12-01T00:00:00.000Z"
+}
+```
+
+**Field Requirements**:
+
+- `title` (string, required): 1-500 characters
+- `description` (string, optional): 0-10000 characters
+- `assignee_id` (string, optional): User UUID
+- `priority` (number, optional): 1-4 (default: 3)
+- `status` (string, optional): 'todo', 'in_progress', 'done', 'cancelled' (default: 'todo')
+- `deadline` (string, optional): ISO date string, must be future
+
+#### Response
+
+**Status**: `201 Created`
+
+```json
+{
+  "message": "Task created successfully",
+  "data": {
+    "id": "770e8400-e29b-41d4-a716-446655440002",
+    "title": "New Task",
+    "description": "Task description",
+    "project_id": "660e8400-e29b-41d4-a716-446655440001",
+    "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+    "priority": 3,
+    "status": "todo",
+    "deadline": "2025-12-01T00:00:00.000Z",
+    "created_at": "2025-11-23T10:30:00.000Z",
+    "updated_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### GET /api/tasks/:id
+
+Get a specific task by ID.
+
+#### Path Parameters
+
+- `id` (string, required): Task UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "id": "770e8400-e29b-41d4-a716-446655440002",
+  "title": "Implement authentication",
+  "description": "Add JWT authentication system",
+  "project_id": "660e8400-e29b-41d4-a716-446655440001",
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+  "priority": 3,
+  "status": "in_progress",
+  "deadline": "2025-12-01T00:00:00.000Z",
+  "created_at": "2025-11-23T10:30:00.000Z",
+  "updated_at": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### PUT /api/tasks/:id
+
+Update a task.
+
+#### Path Parameters
+
+- `id` (string, required): Task UUID
+
+#### Request Body
+
+```json
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "status": "done",
+  "priority": 4
+}
+```
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task updated successfully",
+  "data": {
+    "id": "770e8400-e29b-41d4-a716-446655440002",
+    "title": "Updated Task Title",
+    "status": "done",
+    "priority": 4,
+    "updated_at": "2025-11-23T10:35:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:35:00.000Z"
+}
+```
+
+---
+
+### DELETE /api/tasks/:id
+
+Delete a task.
+
+#### Path Parameters
+
+- `id` (string, required): Task UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task deleted successfully",
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### PUT /api/tasks/:id/status
+
+Update task status.
+
+#### Path Parameters
+
+- `id` (string, required): Task UUID
+
+#### Request Body
+
+```json
+{
+  "status": "done"
+}
+```
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task status updated successfully",
+  "data": {
+    "id": "770e8400-e29b-41d4-a716-446655440002",
+    "status": "done",
+    "updated_at": "2025-11-23T10:35:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:35:00.000Z"
+}
+```
+
+---
+
+### PUT /api/tasks/:id/assign
+
+Assign or unassign a task.
+
+#### Path Parameters
+
+- `id` (string, required): Task UUID
+
+#### Request Body
+
+```json
+{
+  "assignee_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+To unassign, set `assignee_id` to `null`:
+
+```json
+{
+  "assignee_id": null
+}
+```
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task assigned successfully",
+  "data": {
+    "id": "770e8400-e29b-41d4-a716-446655440002",
+    "assignee_id": "550e8400-e29b-41d4-a716-446655440000",
+    "updated_at": "2025-11-23T10:35:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:35:00.000Z"
+}
+```
+
+---
+
+### GET /api/tasks/assigned
+
+Get tasks assigned to the authenticated user.
+
+#### Query Parameters
+
+- `status` (string, optional): Filter by status
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "tasks": [
+    {
+      "id": "770e8400-e29b-41d4-a716-446655440002",
+      "title": "Implement authentication",
+      "status": "in_progress",
+      "project_id": "660e8400-e29b-41d4-a716-446655440001"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 1
+}
+```
+
+---
+
+### GET /api/tasks/overdue
+
+Get overdue tasks for the authenticated user.
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "tasks": [
+    {
+      "id": "770e8400-e29b-41d4-a716-446655440002",
+      "title": "Overdue Task",
+      "deadline": "2025-11-20T00:00:00.000Z",
+      "status": "todo"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 1
+}
+```
+
+---
+
+### GET /api/projects/:projectId/tasks/stats
+
+Get task statistics for a project.
+
+#### Path Parameters
+
+- `projectId` (string, required): Project UUID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task statistics retrieved successfully",
+  "data": {
+    "total_tasks": 10,
+    "tasks_by_status": {
+      "todo": 5,
+      "in_progress": 3,
+      "done": 2,
+      "cancelled": 0
+    },
+    "tasks_by_priority": {
+      "1": 2,
+      "2": 4,
+      "3": 3,
+      "4": 1
+    },
+    "overdue_tasks": 1,
+    "due_today": 0,
+    "due_this_week": 2
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+## Data Types
+
+### Priority Levels
+
+- `1`: Low
+- `2`: Medium
+- `3`: High
+- `4`: Urgent
+
+### Task Statuses
+
+- `todo`: To Do
+- `in_progress`: In Progress
+- `done`: Done
+- `cancelled`: Cancelled
+
+### Error Response Format
+
+All error responses follow a consistent format:
+
+```json
+{
+  "error": "ErrorType",
+  "message": "Human-readable error message",
+  "timestamp": "ISO 8601 timestamp",
+  "details": {} // Optional, only in development
+}
+```
+
+### Common Error Types
+
+- `ValidationError`: Input validation failed
+- `Unauthorized`: Authentication required
+- `Forbidden`: Access denied (wrong project owner)
+- `NotFound`: Resource not found
+- `BadRequest`: Invalid request data
+
+---
+
+## Validation Rules
+
+### Projects
+
+- **Name**: Required, 1-255 characters
+- **Description**: Optional, 0-10000 characters
+
+### Tasks
+
+- **Title**: Required, 1-500 characters
+- **Description**: Optional, 0-10000 characters
+- **Priority**: Optional, integer 1-4
+- **Status**: Optional, one of: 'todo', 'in_progress', 'done', 'cancelled'
+- **Deadline**: Optional, must be future date if provided
+- **Assignee**: Optional, valid user UUID or null
+
+---
+
+## Access Control
+
+### Project Ownership
+
+- Users can only access projects they own (`owner_id`)
+- All project operations check ownership before proceeding
+- Task operations verify project ownership through task's project reference
+
+### Task Access
+
+- Tasks are accessible through their parent project ownership
+- Cross-project task access is prevented
+- Assignment operations don't bypass ownership checks
+
+---
+
+## Pagination
+
+Endpoints supporting pagination use these parameters:
+
+- `page`: Page number (1-based, default: 1)
+- `limit`: Items per page (default: 20, max: 100)
+
+Response includes pagination metadata:
+
+```json
+{
+  "tasks": [...],
+  "total": 150,
+  "page": 1,
+  "limit": 20
+}
+```
+
+---
+
+## Filtering
+
+Task listing endpoints support filtering:
+
+- `status`: Filter by task status
+- `priority`: Filter by priority level (1-4)
+- `assignee_id`: Filter by assigned user
+
+Example: `GET /api/projects/123/tasks?status=done&priority=4`
+
+---
+
+**Last Updated**: November 23, 2025
+**API Version**: 1.0.0
+**Base Path**: `/api`

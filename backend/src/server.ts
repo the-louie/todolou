@@ -13,8 +13,29 @@ const requiredEnvVars = ['JWT_SECRET', 'DATABASE_URL'];
 const missingEnvVars = requiredEnvVars.filter(envVar => !process.env[envVar]);
 
 if (missingEnvVars.length > 0) {
-  console.warn('⚠️  Warning: Missing required environment variables:', missingEnvVars.join(', '));
-  console.warn('📝 Using placeholder values for development. Set these in production.');
+  console.error('❌ Error: Missing required environment variables:', missingEnvVars.join(', '));
+  console.error('💡 Please set these environment variables before starting the server.');
+  process.exit(1);
+}
+
+// Validate JWT_SECRET specifically
+const jwtSecret = process.env.JWT_SECRET!;
+if (jwtSecret.length < 32) {
+  console.error('❌ Error: JWT_SECRET must be at least 32 characters long for security.');
+  console.error('💡 Current length:', jwtSecret.length);
+  console.error('💡 Please generate a secure random string of at least 32 characters.');
+  process.exit(1);
+}
+
+// Validate JWT_SECRET can be used (early initialization test)
+try {
+  // Import token service to test initialization
+  const { tokenService } = await import('./services/token.service.js');
+  console.log('✅ JWT configuration validated successfully');
+} catch (error) {
+  console.error('❌ Error: Failed to initialize JWT service:', error);
+  console.error('💡 Check your JWT_SECRET configuration.');
+  process.exit(1);
 }
 
 // Initialize database and start server

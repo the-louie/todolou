@@ -42,9 +42,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // Import routes
 import healthRoutes from './routes/health.js';
+import authRoutes from './routes/auth.routes.js';
+import projectRoutes from './routes/project.routes.js';
+import taskRoutes from './routes/task.routes.js';
 
 // API routes
 app.use('/health', healthRoutes);
+app.use('/auth', authRoutes);
+app.use('/api/projects', projectRoutes);
+app.use('/api', taskRoutes);
 
 // API routes will be added here in future sprints
 app.get('/', (req: Request, res: Response) => {
