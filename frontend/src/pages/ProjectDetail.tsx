@@ -118,7 +118,7 @@ const ProjectDetail: React.FC = () => {
       }
       setArchivingProject(undefined);
       if (id) {
-        await fetchProjectById(id, true);
+        await fetchProjectById(id);
       }
     } catch (err: any) {
       setFormError(err.message || 'Failed to update project status. Please try again.');

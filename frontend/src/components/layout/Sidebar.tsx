@@ -52,7 +52,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
   };
 
   const handleCreateProject = () => {
-    navigate('/projects/new');
+    navigate('/projects');
     if (onClose) {
       onClose();
     }
