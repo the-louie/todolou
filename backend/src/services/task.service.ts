@@ -7,6 +7,7 @@
 
 import databaseConfig from '../config/database.js';
 import { projectService } from './project.service.js';
+import { dependencyStatusService } from './dependency-status.service.js';
 import {
   Task,
   TaskResponse,
@@ -401,7 +402,51 @@ export class TaskService {
     userId: string,
     status: TaskStatus
   ): Promise<TaskResponse | null> {
-    return this.updateTask(taskId, userId, { status });
+    // Get current task to check old status
+    const existingTask = await this.getTaskById(taskId, userId);
+    if (!existingTask) {
+      return null;
+    }
+
+    const oldStatus = existingTask.status;
+    const projectId = existingTask.project_id;
+
+    // If status hasn't changed, no need to update
+    if (oldStatus === status) {
+      return existingTask;
+    }
+
+    // Update task status and handle dependency changes in transaction
+    return await databaseConfig.transaction(async (client) => {
+      // Update task status using client for transaction
+      const updateQuery = `
+        UPDATE tasks
+        SET status = $1, updated_at = NOW()
+        WHERE id = $2
+        RETURNING *
+      `;
+
+      const result = await client.query(updateQuery, [status, taskId]);
+
+      if (result.rows.length === 0) {
+        throw new Error('Failed to update task status');
+      }
+
+      const updatedTask = taskFromRow(result.rows[0]);
+      const taskResponse = taskToResponse(updatedTask);
+
+      // Handle dependency status changes
+      await dependencyStatusService.handleTaskStatusChange(
+        client,
+        taskId,
+        oldStatus,
+        status,
+        projectId,
+        userId
+      );
+
+      return taskResponse;
+    });
   }
 
   /**

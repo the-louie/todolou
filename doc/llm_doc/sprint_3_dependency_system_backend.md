@@ -265,12 +265,12 @@ When task statuses change, it affects the "actionable" status of dependent tasks
 
 **Acceptance Criteria**:
 
-- [ ] Task status changes properly update dependency states
-- [ ] Focus Mode reflects changes immediately after status updates
-- [ ] Database transactions ensure data consistency
-- [ ] WebSocket foundation prepared for real-time updates
-- [ ] Edge cases tested (bulk updates, complex dependency trees)
-- [ ] Performance acceptable for status changes in large projects
+- [x] Task status changes properly update dependency states
+- [x] Focus Mode reflects changes immediately after status updates
+- [x] Database transactions ensure data consistency
+- [x] WebSocket foundation prepared for real-time updates
+- [x] Edge cases tested (bulk updates, complex dependency trees)
+- [x] Performance acceptable for status changes in large projects
 
 **Dependencies**: TD-012, TD-013 (Dependency CRUD and Focus Mode)
 **Deliverables**: Automatic dependency status updates with transactional consistency

@@ -390,3 +390,63 @@ export interface TaskActionableResponse {
   /** Number of completed parent dependencies */
   completedParents: number;
 }
+
+/**
+ * Event types for task status changes and dependency updates
+ */
+export enum EventType {
+  TASK_STATUS_CHANGED = 'TASK_STATUS_CHANGED',
+  DEPENDENCY_STATUS_UPDATED = 'DEPENDENCY_STATUS_UPDATED',
+  TASK_BECAME_ACTIONABLE = 'TASK_BECAME_ACTIONABLE',
+  TASK_BECAME_NON_ACTIONABLE = 'TASK_BECAME_NON_ACTIONABLE',
+}
+
+/**
+ * Base event data structure
+ */
+export interface BaseEventData {
+  taskId: string;
+  projectId: string;
+  userId: string;
+  timestamp: string;
+  data: Record<string, any>;
+}
+
+/**
+ * Task status changed event data
+ */
+export interface TaskStatusChangeEventData extends BaseEventData {
+  data: {
+    oldStatus: TaskStatus;
+    newStatus: TaskStatus;
+  };
+}
+
+/**
+ * Dependency status updated event data
+ */
+export interface DependencyStatusUpdateEventData extends BaseEventData {
+  data: {
+    parentTaskId: string;
+    parentTaskStatus: TaskStatus;
+    hasUnfinishedDependencies: boolean;
+  };
+}
+
+/**
+ * Task actionable change event data
+ */
+export interface TaskActionableChangeEventData extends BaseEventData {
+  data: {
+    parentTaskId: string;
+    parentTaskStatus: TaskStatus;
+  };
+}
+
+/**
+ * Union type for all event data
+ */
+export type EventData =
+  | TaskStatusChangeEventData
+  | DependencyStatusUpdateEventData
+  | TaskActionableChangeEventData;

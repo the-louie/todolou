@@ -1150,6 +1150,61 @@ Where:
 
 ---
 
+## Task Status Change Cascade Behavior
+
+### Automatic Dependency Updates
+
+When a task status is updated via `PUT /api/tasks/:id/status`, the system automatically updates dependency status for all affected child tasks. This ensures Focus Mode always reflects the current actionable state.
+
+#### Status Change Triggers
+
+The following status changes trigger automatic dependency recalculation:
+
+- **Status changes to 'done'**: All child tasks have their `has_unfinished_dependencies` flag recalculated (may become actionable)
+- **Status changes to 'cancelled'**: All child tasks have their `has_unfinished_dependencies` flag recalculated (may become actionable)
+- **Status changes from 'done'**: All child tasks have their `has_unfinished_dependencies` flag recalculated (may become non-actionable)
+- **Status changes from 'cancelled'**: All child tasks have their `has_unfinished_dependencies` flag recalculated (may become non-actionable)
+
+#### Cascade Update Process
+
+1. Task status is updated in database
+2. System identifies all child tasks (direct and indirect, up to 16 levels deep)
+3. Batch update recalculates `has_unfinished_dependencies` for all affected tasks
+4. Events are emitted for status changes (foundation for WebSocket notifications)
+5. Transaction ensures atomicity (all updates succeed or fail together)
+
+#### Performance
+
+- Updates are performed in a single database transaction
+- Batch UPDATE query processes all affected tasks efficiently
+- Early return if task has no children
+- Optimized for projects with 100+ tasks
+
+#### Example
+
+When task A (status: 'todo') is marked as 'done', and task B depends on task A:
+
+1. Task A status changes to 'done'
+2. System checks if task B has any other unfinished dependencies
+3. If task B has no other unfinished dependencies, `has_unfinished_dependencies` is set to `false`
+4. Task B becomes actionable and appears in Focus Mode
+5. Events are emitted for both tasks
+
+#### Error Handling
+
+- If dependency recalculation fails, the entire transaction is rolled back
+- Task status update is reverted if cascade update fails
+- Error messages are returned to the client
+
+#### Notes
+
+- Status changes are transactional: all related updates succeed or fail together
+- Updates cascade through the entire dependency tree (up to 16 levels)
+- Focus Mode queries reflect changes immediately after status update
+- Event system foundation is prepared for future WebSocket real-time notifications
+
+---
+
 **Last Updated**: November 23, 2025
 **API Version**: 1.0.0
 **Base Path**: `/api`
