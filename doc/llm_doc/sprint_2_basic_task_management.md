@@ -309,12 +309,12 @@ ToDoLo targets workplace users who may access the app from various devices. Whil
 
 **Sprint Success Criteria**:
 
-- [ ] Users can register, login, and access authenticated areas
-- [ ] Project management fully functional (CRUD operations)
-- [ ] Task management fully functional (CRUD operations)
-- [ ] Interface works on desktop and mobile
-- [ ] Clean, professional UI following Trello inspiration
-- [ ] All major workflows tested and working
+- [x] Users can register, login, and access authenticated areas
+- [x] Project management fully functional (CRUD operations)
+- [x] Task management fully functional (CRUD operations)
+- [x] Interface works on desktop and mobile
+- [x] Clean, professional UI following Trello inspiration
+- [x] All major workflows tested and working
 
 **Risks & Mitigation**:
 
