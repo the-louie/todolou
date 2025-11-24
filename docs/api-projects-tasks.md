@@ -762,6 +762,246 @@ Example: `GET /api/projects/123/tasks?status=done&priority=4`
 
 ---
 
+## Task Dependencies API
+
+### GET /api/tasks/:taskId/dependencies
+
+Get all dependencies for a task (both parent and child dependencies).
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Task ID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task dependencies retrieved successfully",
+  "data": {
+    "parents": [
+      {
+        "id": "660e8400-e29b-41d4-a716-446655440001",
+        "title": "Parent Task",
+        "status": "done",
+        "priority": 3
+      }
+    ],
+    "children": [
+      {
+        "id": "660e8400-e29b-41d4-a716-446655440002",
+        "title": "Child Task",
+        "status": "todo",
+        "priority": 2
+      }
+    ]
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+- `404 Not Found`: Task not found or access denied
+
+---
+
+### POST /api/tasks/:taskId/dependencies
+
+Create a new dependency relationship (add a parent dependency to a task).
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Child task ID (task that will depend on parent)
+
+#### Request Body
+
+```json
+{
+  "parent_task_id": "660e8400-e29b-41d4-a716-446655440001"
+}
+```
+
+#### Response
+
+**Status**: `201 Created`
+
+```json
+{
+  "message": "Dependency created successfully",
+  "data": {
+    "id": "770e8400-e29b-41d4-a716-446655440003",
+    "child_task_id": "660e8400-e29b-41d4-a716-446655440002",
+    "parent_task_id": "660e8400-e29b-41d4-a716-446655440001",
+    "created_at": "2025-11-23T10:30:00.000Z"
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+- `400 Bad Request`: Invalid input, tasks in different projects, maximum depth exceeded, or self-reference
+- `404 Not Found`: Task not found or access denied
+- `409 Conflict`: Circular dependency detected or dependency already exists
+
+#### Circular Dependency Error Example
+
+```json
+{
+  "error": "Conflict",
+  "message": "Circular dependency detected. Cycle path: task-1 -> task-2 -> task-1",
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+---
+
+### DELETE /api/tasks/:taskId/dependencies/:parentId
+
+Remove a specific dependency relationship.
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Child task ID
+- `parentId` (UUID, required): Parent task ID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Dependency deleted successfully",
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+- `404 Not Found`: Dependency not found or task access denied
+
+---
+
+### GET /api/tasks/:taskId/children
+
+Get all child tasks that depend on a task.
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Task ID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "tasks": [
+    {
+      "id": "660e8400-e29b-41d4-a716-446655440002",
+      "title": "Child Task",
+      "description": "Task description",
+      "project_id": "550e8400-e29b-41d4-a716-446655440000",
+      "assignee_id": null,
+      "priority": 2,
+      "status": "todo",
+      "deadline": null,
+      "parent_count": 1,
+      "has_unfinished_dependencies": true,
+      "created_at": "2025-11-23T10:30:00.000Z",
+      "updated_at": "2025-11-23T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 1
+}
+```
+
+#### Error Responses
+
+- `404 Not Found`: Task not found or access denied
+
+---
+
+### GET /api/tasks/:taskId/ancestors
+
+Get all ancestor tasks recursively (up to 16 levels deep).
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Task ID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "tasks": [
+    {
+      "id": "660e8400-e29b-41d4-a716-446655440001",
+      "title": "Ancestor Task",
+      "description": "Task description",
+      "project_id": "550e8400-e29b-41d4-a716-446655440000",
+      "assignee_id": null,
+      "priority": 3,
+      "status": "done",
+      "deadline": null,
+      "parent_count": 0,
+      "has_unfinished_dependencies": false,
+      "created_at": "2025-11-23T10:30:00.000Z",
+      "updated_at": "2025-11-23T10:30:00.000Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 1
+}
+```
+
+#### Error Responses
+
+- `404 Not Found`: Task not found or access denied
+
+#### Notes
+
+- Results are ordered by depth (closest ancestors first)
+- Maximum depth is limited to 16 levels as per MVP requirements
+- Empty array is returned if task has no ancestors (not an error)
+
+---
+
+## Dependency System Rules
+
+### Business Rules
+
+1. **Same Project Requirement**: Both tasks must belong to the same project
+2. **No Circular Dependencies**: Creating a dependency that would create a cycle is prevented
+3. **Maximum Depth**: Dependency chains cannot exceed 16 levels
+4. **No Self-References**: A task cannot depend on itself (enforced at database level)
+5. **No Duplicates**: The same dependency relationship cannot be created twice
+
+### Authorization
+
+- Users can only create, view, or delete dependencies for tasks in their own projects
+- All dependency operations require authentication
+
+### Computed Columns
+
+The following columns are automatically maintained by the API:
+
+- `parent_count`: Number of direct parent dependencies
+- `has_unfinished_dependencies`: Whether task has any unfinished parent dependencies
+
+These columns are updated automatically when dependencies are created or deleted.
+
+Example: `GET /api/projects/123/tasks?status=done&priority=4`
+
+---
+
 **Last Updated**: November 23, 2025
 **API Version**: 1.0.0
 **Base Path**: `/api`

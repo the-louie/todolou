@@ -17,6 +17,13 @@ import {
   getOverdueTasks,
   getTaskStats
 } from '../controllers/task.controller.js';
+import {
+  getTaskDependencies,
+  createDependency,
+  deleteDependency,
+  getTaskChildren,
+  getTaskAncestors
+} from '../controllers/dependency.controller.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
@@ -40,6 +47,41 @@ router.get('/assigned', getAssignedTasks);
  * GET /api/tasks/overdue
  */
 router.get('/overdue', getOverdueTasks);
+
+/**
+ * Get all dependencies for a task
+ *
+ * GET /api/tasks/:taskId/dependencies
+ */
+router.get('/:taskId/dependencies', getTaskDependencies);
+
+/**
+ * Create a dependency relationship
+ *
+ * POST /api/tasks/:taskId/dependencies
+ */
+router.post('/:taskId/dependencies', createDependency);
+
+/**
+ * Delete a dependency relationship
+ *
+ * DELETE /api/tasks/:taskId/dependencies/:parentId
+ */
+router.delete('/:taskId/dependencies/:parentId', deleteDependency);
+
+/**
+ * Get all child tasks that depend on a task
+ *
+ * GET /api/tasks/:taskId/children
+ */
+router.get('/:taskId/children', getTaskChildren);
+
+/**
+ * Get all ancestor tasks recursively
+ *
+ * GET /api/tasks/:taskId/ancestors
+ */
+router.get('/:taskId/ancestors', getTaskAncestors);
 
 /**
  * Get task by ID

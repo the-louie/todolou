@@ -574,3 +574,56 @@ export class TaskValidator {
     return errors;
   }
 }
+
+/**
+ * Dependency validation utilities
+ */
+export class DependencyValidator {
+  /**
+   * UUID v4 regex pattern
+   */
+  private static readonly UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  /**
+   * Validate task ID format (UUID)
+   *
+   * @param taskId - Task ID to validate
+   * @param fieldName - Field name for error messages
+   * @returns ValidationError array
+   */
+  static validateTaskId(taskId: string, fieldName: string = 'taskId'): ValidationError[] {
+    const errors: ValidationError[] = [];
+
+    errors.push(...InputValidator.validateRequired(taskId, fieldName));
+
+    if (taskId && !this.UUID_REGEX.test(taskId)) {
+      errors.push({
+        field: fieldName,
+        message: `${fieldName} must be a valid UUID`,
+      });
+    }
+
+    return errors;
+  }
+
+  /**
+   * Validate dependency creation request
+   *
+   * @param parentTaskId - Parent task ID
+   * @returns ValidationError array
+   */
+  static validateDependencyRequest(parentTaskId: string): ValidationError[] {
+    const errors: ValidationError[] = [];
+
+    errors.push(...InputValidator.validateRequired(parentTaskId, 'parent_task_id'));
+
+    if (parentTaskId && !this.UUID_REGEX.test(parentTaskId)) {
+      errors.push({
+        field: 'parent_task_id',
+        message: 'Parent task ID must be a valid UUID',
+      });
+    }
+
+    return errors;
+  }
+}

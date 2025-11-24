@@ -140,13 +140,13 @@ Dependencies are the core of ToDoLo's value proposition. Users need to be able t
 
 **Acceptance Criteria**:
 
-- [ ] All dependency CRUD endpoints implemented and tested
-- [ ] Circular dependency prevention working
-- [ ] Proper authorization (users can only modify dependencies in their projects)
-- [ ] Input validation with appropriate error messages
-- [ ] API returns consistent JSON responses
-- [ ] Integration tests for complex dependency scenarios
-- [ ] API documentation updated
+- [x] All dependency CRUD endpoints implemented and tested
+- [x] Circular dependency prevention working
+- [x] Proper authorization (users can only modify dependencies in their projects)
+- [x] Input validation with appropriate error messages
+- [x] API returns consistent JSON responses
+- [x] Integration tests for complex dependency scenarios
+- [x] API documentation updated
 
 **Dependencies**: TD-011 (Dependency database schema)
 **Deliverables**: Complete dependency management API with circular dependency prevention
