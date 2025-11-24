@@ -108,12 +108,11 @@ export const useTasks = (): UseTasksReturn => {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const response: TaskListResponse = await taskService.getProjectTasks(
-          projectId,
-          filters,
+        const response: TaskListResponse = await taskService.getProjectTasks(projectId, {
+          ...filters,
           page,
-          limit
-        );
+          limit,
+        });
 
         setState((prev) => ({
           ...prev,
@@ -223,19 +222,17 @@ export const useTasks = (): UseTasksReturn => {
     setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
     try {
-      const success: boolean = await taskService.deleteTask(id);
+      await taskService.deleteTask(id);
 
-      if (success) {
-        setState((prev) => ({
-          ...prev,
-          tasks: prev.tasks.filter((t) => t.id !== id),
-          currentTask: prev.currentTask?.id === id ? null : prev.currentTask,
-          isLoading: false,
-          lastFetch: null, // Invalidate cache
-        }));
-      }
+      setState((prev) => ({
+        ...prev,
+        tasks: prev.tasks.filter((t) => t.id !== id),
+        currentTask: prev.currentTask?.id === id ? null : prev.currentTask,
+        isLoading: false,
+        lastFetch: null, // Invalidate cache
+      }));
 
-      return success;
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to delete task';
       setState((prev) => ({

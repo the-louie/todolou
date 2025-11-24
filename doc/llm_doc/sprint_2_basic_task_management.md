@@ -232,14 +232,14 @@ Tasks are the core entities in ToDoLo with future dependency relationships. Curr
 
 **Acceptance Criteria**:
 
-- [ ] Task list displays correctly with API integration
-- [ ] Create task functionality working with all fields
-- [ ] Edit task functionality working
-- [ ] Delete task with confirmation dialog
-- [ ] Task filtering and sorting working
-- [ ] Priority and status indicators visible
-- [ ] Deadline handling with visual cues
-- [ ] Mobile-responsive task interface
+- [x] Task list displays correctly with API integration
+- [x] Create task functionality working with all fields
+- [x] Edit task functionality working
+- [x] Delete task with confirmation dialog
+- [x] Task filtering and sorting working
+- [x] Priority and status indicators visible
+- [x] Deadline handling with visual cues
+- [x] Mobile-responsive task interface
 
 **Dependencies**: TD-004 (Backend task CRUD API), TD-008 (Project interface)
 **Deliverables**: Complete task management interface with full CRUD operations

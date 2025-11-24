@@ -8,14 +8,19 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProjectContext } from '../contexts/ProjectContext';
+import { useTasks } from '../hooks/useTasks';
 import MainContent from '../components/layout/MainContent';
 import ProjectHeader from '../components/projects/ProjectHeader';
 import ProjectForm from '../components/projects/ProjectForm';
 import ProjectStats from '../components/projects/ProjectStats';
+import TaskList from '../components/tasks/TaskList';
+import TaskForm from '../components/tasks/TaskForm';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import Card from '../components/common/Card';
 import Button from '../components/common/Button';
 import type { ProjectResponse } from '../services/project.service';
+import type { CreateTaskRequest } from '../services/task.service';
+import type { TaskFilter, TaskSort } from '../components/tasks/TaskFilterControls';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -40,16 +45,43 @@ const ProjectDetail: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [projectNotFound, setProjectNotFound] = useState(false);
 
-  // Fetch project on mount
+  // Task management
+  const {
+    tasks,
+    stats: taskStats,
+    isLoading: tasksLoading,
+    error: tasksError,
+    fetchProjectTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    updateTaskStatus,
+    fetchTaskStats,
+  } = useTasks();
+
+  const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<string | null>(null);
+  const [deletingTask, setDeletingTask] = useState<string | null>(null);
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>({});
+  const [taskSort, setTaskSort] = useState<TaskSort>('created-desc');
+  const [taskFormError, setTaskFormError] = useState<string | undefined>();
+  const [taskFieldErrors, setTaskFieldErrors] = useState<Record<string, string>>({});
+  const [isTaskSubmitting, setIsTaskSubmitting] = useState(false);
+
+  // Fetch project and tasks on mount
   useEffect(() => {
     if (id) {
       fetchProjectById(id).then((project) => {
         if (!project) {
           setProjectNotFound(true);
+        } else {
+          // Fetch tasks for this project
+          fetchProjectTasks(id, {}, 1, 100, true);
+          fetchTaskStats(id, true);
         }
       });
     }
-  }, [id, fetchProjectById]);
+  }, [id, fetchProjectById, fetchProjectTasks, fetchTaskStats]);
 
   const handleEdit = () => {
     if (currentProject) {
@@ -235,17 +267,58 @@ const ProjectDetail: React.FC = () => {
         </Card>
 
         <Card title="Statistics" className="project-stats-card">
-          <ProjectStats stats={null} compact={false} />
-          <p className="project-stats-note">
-            Task statistics will be available once tasks are added to this project.
-          </p>
+          <ProjectStats
+            stats={
+              taskStats
+                ? {
+                    total_tasks: taskStats.total_tasks,
+                    completed_tasks: taskStats.completed_tasks,
+                    pending_tasks: taskStats.pending_tasks,
+                  }
+                : null
+            }
+            compact={false}
+          />
         </Card>
 
-        <Card title="Tasks" className="project-tasks-card">
-          <div className="project-tasks-placeholder">
-            <p>Task management will be implemented in TD-009.</p>
-            <p>You'll be able to create, edit, and manage tasks within this project.</p>
-          </div>
+        <Card
+          title="Tasks"
+          className="project-tasks-card"
+          headerActions={
+            <Button variant="primary" size="sm" onClick={() => setIsTaskFormOpen(true)}>
+              Create Task
+            </Button>
+          }
+        >
+          <TaskList
+            tasks={tasks}
+            isLoading={tasksLoading}
+            error={tasksError || undefined}
+            onTaskClick={(taskId) => navigate(`/tasks/${taskId}`)}
+            onTaskEdit={(taskId) => {
+              setEditingTask(taskId);
+              setIsTaskFormOpen(true);
+            }}
+            onTaskDelete={(taskId) => setDeletingTask(taskId)}
+            onTaskStatusChange={async (taskId, status) => {
+              try {
+                await updateTaskStatus(taskId, status);
+                if (id) {
+                  await fetchProjectTasks(id, {}, 1, 100, true);
+                  await fetchTaskStats(id, true);
+                }
+              } catch (err) {
+                console.error('Failed to update task status:', err);
+              }
+            }}
+            layout="grid"
+            filter={taskFilter}
+            sort={taskSort}
+            onFilterChange={setTaskFilter}
+            onSortChange={setTaskSort}
+            onClearFilters={() => setTaskFilter({})}
+            onCreateTask={() => setIsTaskFormOpen(true)}
+          />
         </Card>
       </div>
 
@@ -283,6 +356,98 @@ const ProjectDetail: React.FC = () => {
         onConfirm={handleConfirmDelete}
         title="Delete Project"
         message={`Are you sure you want to delete "${deletingProject?.name}"? This action cannot be undone. All tasks in this project will also be deleted.`}
+        variant="danger"
+        confirmText="Delete"
+      />
+
+      <TaskForm
+        isOpen={isTaskFormOpen}
+        onClose={() => {
+          setIsTaskFormOpen(false);
+          setEditingTask(null);
+          setTaskFormError(undefined);
+          setTaskFieldErrors({});
+        }}
+        onSubmit={async (data: CreateTaskRequest) => {
+          if (!id) return;
+
+          setIsTaskSubmitting(true);
+          setTaskFormError(undefined);
+          setTaskFieldErrors({});
+
+          try {
+            if (editingTask) {
+              const result = await updateTask(editingTask, data);
+              if (result) {
+                setIsTaskFormOpen(false);
+                setEditingTask(null);
+                await fetchProjectTasks(id, {}, 1, 100, true);
+                await fetchTaskStats(id, true);
+              } else {
+                setTaskFormError('Failed to update task. Please try again.');
+              }
+            } else {
+              const result = await createTask(id, data);
+              if (result) {
+                setIsTaskFormOpen(false);
+                await fetchProjectTasks(id, {}, 1, 100, true);
+                await fetchTaskStats(id, true);
+              } else {
+                setTaskFormError('Failed to create task. Please try again.');
+              }
+            }
+          } catch (err: any) {
+            if (err.errors && typeof err.errors === 'object') {
+              const errors: Record<string, string> = {};
+              Object.keys(err.errors).forEach((key) => {
+                const errorArray = err.errors[key];
+                if (Array.isArray(errorArray) && errorArray.length > 0) {
+                  errors[key] = errorArray[0];
+                }
+              });
+              setTaskFieldErrors(errors);
+            } else {
+              setTaskFormError(err.message || 'An error occurred. Please try again.');
+            }
+          } finally {
+            setIsTaskSubmitting(false);
+          }
+        }}
+        task={
+          editingTask
+            ? tasks.find((t) => t.id === editingTask) || undefined
+            : undefined
+        }
+        projectId={id || ''}
+        isLoading={isTaskSubmitting}
+        error={taskFormError}
+        fieldErrors={taskFieldErrors}
+      />
+
+      <ConfirmDialog
+        isOpen={!!deletingTask}
+        onClose={() => setDeletingTask(null)}
+        onConfirm={async () => {
+          if (!deletingTask || !id) return;
+
+          setIsTaskSubmitting(true);
+          try {
+            const success = await deleteTask(deletingTask);
+            if (success) {
+              setDeletingTask(null);
+              await fetchProjectTasks(id, {}, 1, 100, true);
+              await fetchTaskStats(id, true);
+            } else {
+              setTaskFormError('Failed to delete task. Please try again.');
+            }
+          } catch (err: any) {
+            setTaskFormError(err.message || 'Failed to delete task. Please try again.');
+          } finally {
+            setIsTaskSubmitting(false);
+          }
+        }}
+        title="Delete Task"
+        message="Are you sure you want to delete this task? This action cannot be undone."
         variant="danger"
         confirmText="Delete"
       />
