@@ -14,6 +14,9 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   fullWidth?: boolean;
   variant?: 'default' | 'outlined' | 'filled';
   as?: 'input' | 'textarea';
+  // Password strength indicator props
+  showStrengthIndicator?: boolean;
+  strength?: 'weak' | 'medium' | 'strong';
 }
 
 /**
@@ -52,6 +55,8 @@ const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
       className = '',
       required,
       disabled,
+      showStrengthIndicator = false,
+      strength,
       ...props
     },
     ref
@@ -134,6 +139,16 @@ const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputProps>(
         {helperText && !error && (
           <div id={helperId} className="input-helper">
             {helperText}
+          </div>
+        )}
+        {showStrengthIndicator && isPassword && strength && (
+          <div className={`password-strength password-strength-${strength}`} aria-label={`Password strength: ${strength}`}>
+            <div className="password-strength-bar">
+              <div className={`password-strength-fill password-strength-fill-${strength}`} />
+            </div>
+            <span className="password-strength-text">
+              Strength: <strong>{strength.charAt(0).toUpperCase() + strength.slice(1)}</strong>
+            </span>
           </div>
         )}
       </div>

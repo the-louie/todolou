@@ -15,6 +15,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  fieldErrors: Record<string, string>;
+  lastErrorTimestamp: number | null;
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
   register: (userData: {
     email: string;

@@ -1,24 +1,50 @@
 /**
- * Register Page (Placeholder)
+ * Register Page
  *
- * Placeholder page for registration functionality.
- * Will be fully implemented in TD-007.
+ * User registration page with email, password, and optional name fields.
+ * Redirects to dashboard after successful registration.
  */
 
-import React from 'react';
-import { Link } from 'react-router-dom';
-import Card from '../components/common/Card';
+import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthContext } from '../contexts/AuthContext';
+import AuthLayout from '../components/auth/AuthLayout';
+import RegisterForm from '../components/auth/RegisterForm';
 
 const Register: React.FC = () => {
+  const { register, isLoading, error, fieldErrors, clearError, isAuthenticated } = useAuthContext();
+  const navigate = useNavigate();
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, isLoading, navigate]);
+
+  const handleRegister = async (userData: {
+    email: string;
+    password: string;
+    first_name?: string;
+    last_name?: string;
+  }) => {
+    const success = await register(userData);
+    if (success) {
+      // Redirect to dashboard after successful registration
+      navigate('/dashboard', { replace: true });
+    }
+  };
+
   return (
-    <div className="auth-page">
-      <Card title="Register" className="auth-card">
-        <p>Registration functionality will be implemented in TD-007.</p>
-        <p>
-          <Link to="/dashboard">Go to Dashboard</Link>
-        </p>
-      </Card>
-    </div>
+    <AuthLayout title="Create Account" subtitle="Join ToDoLo and start managing your tasks">
+      <RegisterForm
+        onSubmit={handleRegister}
+        isLoading={isLoading}
+        error={error || undefined}
+        fieldErrors={fieldErrors}
+        onClearError={clearError}
+      />
+    </AuthLayout>
   );
 };
 

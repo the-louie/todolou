@@ -47,7 +47,7 @@ class AuthService {
    * Check if user is currently authenticated
    */
   isAuthenticated(): boolean {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('todolou_token');
     if (!token) return false;
 
     try {
@@ -66,35 +66,35 @@ class AuthService {
    * Get stored authentication token
    */
   getToken(): string | null {
-    return localStorage.getItem('authToken');
+    return localStorage.getItem('todolou_token');
   }
 
   /**
    * Store authentication token
    */
   private setToken(token: string): void {
-    localStorage.setItem('authToken', token);
+    localStorage.setItem('todolou_token', token);
   }
 
   /**
    * Remove authentication token
    */
   private removeToken(): void {
-    localStorage.removeItem('authToken');
+    localStorage.removeItem('todolou_token');
   }
 
   /**
    * Store user data in localStorage
    */
   private setUser(user: UserResponse): void {
-    localStorage.setItem('userData', JSON.stringify(user));
+    localStorage.setItem('todolou_user', JSON.stringify(user));
   }
 
   /**
    * Get stored user data
    */
   getUser(): UserResponse | null {
-    const userData = localStorage.getItem('userData');
+    const userData = localStorage.getItem('todolou_user');
     if (!userData) return null;
 
     try {
@@ -108,7 +108,7 @@ class AuthService {
    * Remove stored user data
    */
   private removeUser(): void {
-    localStorage.removeItem('userData');
+    localStorage.removeItem('todolou_user');
   }
 
   /**

@@ -20,6 +20,8 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  fieldErrors: Record<string, string>;
+  lastErrorTimestamp: number | null;
 }
 
 interface UseAuthReturn extends AuthState {
@@ -40,7 +42,20 @@ export const useAuth = (): UseAuthReturn => {
     isAuthenticated: false,
     isLoading: true,
     error: null,
+    fieldErrors: {},
+    lastErrorTimestamp: null,
   });
+
+  // Check if token is expired
+  const isTokenExpired = useCallback((token: string): boolean => {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const currentTime = Date.now() / 1000;
+      return payload.exp <= currentTime;
+    } catch (error) {
+      return true; // Invalid token format is considered expired
+    }
+  }, []);
 
   // Initialize auth state from localStorage
   useEffect(() => {
@@ -50,6 +65,19 @@ export const useAuth = (): UseAuthReturn => {
         const userString = localStorage.getItem(USER_KEY);
 
         if (token && userString) {
+          // Check if token is expired
+          if (isTokenExpired(token)) {
+            // Clear expired token
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            setState((prev) => ({
+              ...prev,
+              isLoading: false,
+              isAuthenticated: false,
+            }));
+            return;
+          }
+
           const user = JSON.parse(userString);
           setState({
             user,
@@ -57,6 +85,8 @@ export const useAuth = (): UseAuthReturn => {
             isAuthenticated: true,
             isLoading: false,
             error: null,
+            fieldErrors: {},
+            lastErrorTimestamp: null,
           });
         } else {
           setState((prev) => ({ ...prev, isLoading: false }));
@@ -71,10 +101,43 @@ export const useAuth = (): UseAuthReturn => {
     };
 
     initializeAuth();
-  }, []);
+  }, [isTokenExpired]);
+
+  // Periodically check token expiration
+  useEffect(() => {
+    if (!state.isAuthenticated || !state.token) return;
+
+    const checkTokenExpiration = () => {
+      if (state.token && isTokenExpired(state.token)) {
+        // Token expired, log out
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        setState({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          isLoading: false,
+          error: 'Your session has expired. Please log in again.',
+          fieldErrors: {},
+          lastErrorTimestamp: Date.now(),
+        });
+      }
+    };
+
+    // Check every 5 minutes
+    const interval = setInterval(checkTokenExpiration, 5 * 60 * 1000);
+
+    return () => clearInterval(interval);
+  }, [state.isAuthenticated, state.token, isTokenExpired]);
 
   const login = useCallback(async (credentials: LoginRequest): Promise<boolean> => {
-    setState((prev) => ({ ...prev, isLoading: true, error: null }));
+    setState((prev) => ({
+      ...prev,
+      isLoading: true,
+      error: null,
+      fieldErrors: {},
+      lastErrorTimestamp: null,
+    }));
 
     try {
       const response: AuthResponse = await authService.login(credentials);
@@ -88,22 +151,58 @@ export const useAuth = (): UseAuthReturn => {
         isAuthenticated: true,
         isLoading: false,
         error: null,
+        fieldErrors: {},
+        lastErrorTimestamp: null,
       });
 
       return true;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Login failed';
+    } catch (error: any) {
+      let errorMessage = 'Login failed';
+      const fieldErrors: Record<string, string> = {};
+
+      if (error?.errors) {
+        // Handle field-specific errors from API
+        // errors is Record<string, string[]> from API
+        Object.keys(error.errors).forEach((field) => {
+          const messages = error.errors[field];
+          if (Array.isArray(messages) && messages.length > 0) {
+            fieldErrors[field] = messages[0]; // Take first error message
+          } else if (typeof messages === 'string') {
+            fieldErrors[field] = messages;
+          }
+        });
+      }
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      // For login, don't reveal if email exists (security best practice)
+      if (errorMessage.toLowerCase().includes('invalid') || errorMessage.toLowerCase().includes('credentials')) {
+        errorMessage = 'Invalid email or password';
+      }
+
       setState((prev) => ({
         ...prev,
         isLoading: false,
         error: errorMessage,
+        fieldErrors,
+        lastErrorTimestamp: Date.now(),
       }));
       return false;
     }
   }, []);
 
   const register = useCallback(async (userData: RegisterRequest): Promise<boolean> => {
-    setState((prev) => ({ ...prev, isLoading: true, error: null }));
+    setState((prev) => ({
+      ...prev,
+      isLoading: true,
+      error: null,
+      fieldErrors: {},
+      lastErrorTimestamp: null,
+    }));
 
     try {
       const response: AuthResponse = await authService.register(userData);
@@ -117,15 +216,45 @@ export const useAuth = (): UseAuthReturn => {
         isAuthenticated: true,
         isLoading: false,
         error: null,
+        fieldErrors: {},
+        lastErrorTimestamp: null,
       });
 
       return true;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Registration failed';
+    } catch (error: any) {
+      let errorMessage = 'Registration failed';
+      const fieldErrors: Record<string, string> = {};
+
+      if (error?.errors) {
+        // Handle field-specific errors from API
+        // errors is Record<string, string[]> from API
+        Object.keys(error.errors).forEach((field) => {
+          const messages = error.errors[field];
+          if (Array.isArray(messages) && messages.length > 0) {
+            fieldErrors[field] = messages[0]; // Take first error message
+          } else if (typeof messages === 'string') {
+            fieldErrors[field] = messages;
+          }
+        });
+      }
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      // Handle rate limiting
+      if (error?.status === 429 || errorMessage.toLowerCase().includes('rate limit')) {
+        errorMessage = 'Too many attempts. Please try again later.';
+      }
+
       setState((prev) => ({
         ...prev,
         isLoading: false,
         error: errorMessage,
+        fieldErrors,
+        lastErrorTimestamp: Date.now(),
       }));
       return false;
     }
@@ -149,6 +278,8 @@ export const useAuth = (): UseAuthReturn => {
         isAuthenticated: false,
         isLoading: false,
         error: null,
+        fieldErrors: {},
+        lastErrorTimestamp: null,
       });
     }
   }, []);
@@ -179,7 +310,12 @@ export const useAuth = (): UseAuthReturn => {
   }, [state.isAuthenticated]);
 
   const clearError = useCallback(() => {
-    setState((prev) => ({ ...prev, error: null }));
+    setState((prev) => ({
+      ...prev,
+      error: null,
+      fieldErrors: {},
+      lastErrorTimestamp: null,
+    }));
   }, []);
 
   return {
