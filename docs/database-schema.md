@@ -102,7 +102,7 @@ CREATE TABLE projects (
 
 ### Tasks Table
 
-**Purpose**: Core entity representing individual tasks in the dependency graph. Designed for future extension with parent-child relationships.
+**Purpose**: Core entity representing individual tasks in the dependency graph. Supports parent-child relationships through the task_dependencies table.
 
 **Schema**:
 
@@ -116,6 +116,8 @@ CREATE TABLE tasks (
   priority INTEGER DEFAULT 3 CHECK (priority >= 1 AND priority <= 4),
   status VARCHAR(50) DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done', 'cancelled')),
   deadline TIMESTAMP WITH TIME ZONE,
+  parent_count INTEGER NOT NULL DEFAULT 0,
+  has_unfinished_dependencies BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -131,6 +133,8 @@ CREATE TABLE tasks (
 - `priority`: Task priority (1=Low, 2=Medium, 3=High, 4=Urgent)
 - `status`: Task status enumeration
 - `deadline`: Optional completion deadline
+- `parent_count`: Number of direct parent dependencies (computed column, maintained by application logic)
+- `has_unfinished_dependencies`: Whether task has any unfinished parent dependencies (computed column, maintained by application logic)
 - `created_at`: Task creation timestamp
 - `updated_at`: Last task modification timestamp
 
@@ -147,19 +151,83 @@ CREATE TABLE tasks (
 - Index on `status` for status-based filtering
 - Index on `priority` for priority-based sorting
 - Index on `deadline` for deadline-based queries
+- Index on `parent_count` for filtering root tasks (tasks with no dependencies)
+- Index on `has_unfinished_dependencies` for Focus Mode queries
 - Composite index on `(project_id, status)` for common query patterns
 - Composite index on `(project_id, status, priority)` for Focus Mode queries
+- Partial composite index on `(has_unfinished_dependencies, status)` WHERE `has_unfinished_dependencies = FALSE AND status != 'done'` for actionable task queries
 
 **Relationships**:
 
 - References `projects.id` (CASCADE delete)
 - References `users.id` as assignee (SET NULL delete)
+- Self-referential through `task_dependencies` table (parent-child relationships)
 
 **Business Logic**:
 
 - Priority system supports future inheritance calculations
 - Status enumeration enables workflow management
 - Foreign key behaviors prevent orphaned records
+- `parent_count` and `has_unfinished_dependencies` are maintained by application logic (not database triggers in MVP)
+- Computed columns optimize Focus Mode queries by avoiding expensive recursive queries
+
+### Task Dependencies Table
+
+**Purpose**: Stores parent-child relationships between tasks, enabling ToDoLo's core dependency management system. Uses Adjacency List pattern for hierarchical storage.
+
+**Schema**:
+
+```sql
+CREATE TABLE task_dependencies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  child_task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  parent_task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(child_task_id, parent_task_id),
+  CHECK (child_task_id != parent_task_id)
+);
+```
+
+**Fields**:
+
+- `id`: Primary key, UUID
+- `child_task_id`: Task that depends on parent (CASCADE delete)
+- `parent_task_id`: Task that child depends on (CASCADE delete)
+- `created_at`: When the dependency relationship was created
+
+**Constraints**:
+
+- `UNIQUE(child_task_id, parent_task_id)`: Prevents duplicate relationships
+- `CHECK (child_task_id != parent_task_id)`: Prevents self-references (task depending on itself)
+- Foreign keys ensure both tasks exist and are cleaned up on deletion
+
+**Indexes**:
+
+- Primary key index on `id` (automatic)
+- Index on `child_task_id` for finding all parent dependencies of a task
+- Index on `parent_task_id` for finding all child tasks that depend on a task
+- Composite index on `(child_task_id, parent_task_id)` for existence checks and duplicate prevention
+
+**Relationships**:
+
+- References `tasks.id` as child (CASCADE delete)
+- References `tasks.id` as parent (CASCADE delete)
+- Self-referential relationship (both foreign keys reference same table)
+
+**Business Logic**:
+
+- Dependencies must be within the same project (enforced by application logic)
+- Circular dependencies are prevented by application logic (not database constraint)
+- Maximum depth of 16 levels enforced by application logic
+- CASCADE delete ensures dependencies are cleaned up when tasks are deleted
+- Adjacency List pattern enables efficient queries for direct relationships
+
+**Design Decision**:
+
+- **Chosen Approach**: Adjacency List pattern
+- **Rationale**: Simple, flexible, good balance of simplicity and performance for MVP
+- **Alternative Considered**: Closure Table (better for very deep hierarchies but more complex)
+- **Future Enhancement**: Consider Closure Table if performance becomes issue with very large dependency trees
 
 ## Entity Relationship Diagram
 
@@ -174,6 +242,11 @@ CREATE TABLE tasks (
                   └────────────┘       │ ...     │
                                        │ assignee│
                                        │ _id     │
+                                       │ parent_ │
+                                       │ count   │
+                                       │ has_un- │
+                                       │ finished│
+                                       │ _deps   │
                                        └─────────┘
                                               ▲
                                               │
@@ -181,12 +254,22 @@ CREATE TABLE tasks (
                                        ┌─────────────┐
                                        │Task          │
                                        │Dependencies  │
-                                       │(Sprint 3)    │
-                                       │             │
-                                       │parent_task_id│
-                                       │child_task_id │
+                                       ├─────────────┤
+                                       │ id (PK)     │
+                                       │ child_task_ │
+                                       │ id (FK)     │
+                                       │ parent_task_│
+                                       │ id (FK)     │
+                                       │ created_at  │
                                        └─────────────┘
 ```
+
+**Relationship Semantics**:
+
+- One task can have multiple parent dependencies (many-to-one from child perspective)
+- One task can have multiple child dependencies (one-to-many from parent perspective)
+- Tasks form a directed acyclic graph (DAG) structure
+- Root tasks have `parent_count = 0` and `has_unfinished_dependencies = FALSE`
 
 ## Foreign Key Cascade Behaviors
 
@@ -208,6 +291,12 @@ CREATE TABLE tasks (
 - **Rationale**: Preserves task history while allowing reassignment
 - **Impact**: Tasks become unassigned but remain intact
 
+### Tasks → Task Dependencies (CASCADE)
+
+- **Behavior**: When a task is deleted, all its dependency relationships (both as parent and child) are deleted
+- **Rationale**: Dependencies cannot exist without tasks; maintains referential integrity
+- **Impact**: Deleting a task removes all its dependency relationships automatically
+
 ## Index Strategy
 
 ### Query Pattern Optimization
@@ -223,6 +312,12 @@ The index strategy is designed to support common query patterns in ToDoLo:
 7. **Priority Sorting**: `priority` index for task ordering
 8. **Deadline Queries**: `deadline` index for time-based filtering
 9. **Focus Mode Queries**: Composite `(project_id, status, priority)` index
+10. **Root Task Filtering**: `parent_count` index for finding tasks with no dependencies
+11. **Actionable Task Queries**: `has_unfinished_dependencies` index for Focus Mode filtering
+12. **Dependency Parent Queries**: `task_dependencies.child_task_id` index for finding all parents
+13. **Dependency Child Queries**: `task_dependencies.parent_task_id` index for finding all children
+14. **Dependency Existence Checks**: Composite `(child_task_id, parent_task_id)` index
+15. **Actionable Task Optimization**: Partial index on `(has_unfinished_dependencies, status)` for actionable queries
 
 ### Performance Considerations
 
@@ -247,6 +342,11 @@ The index strategy is designed to support common query patterns in ToDoLo:
    - Creates tasks table with full schema and constraints
    - Implements extensive indexing for query optimization
 
+4. **1763893000000_add-task-dependencies.sql**
+   - Creates task_dependencies table for parent-child relationships
+   - Adds computed columns to tasks table (parent_count, has_unfinished_dependencies)
+   - Implements indexes for dependency queries and Focus Mode optimization
+
 ### Migration Commands
 
 ```bash
@@ -265,31 +365,15 @@ npm run migrate:status
 
 ## Future Schema Extensions
 
-### Sprint 3: Dependency System
+### Sprint 3: Dependency System (Implemented)
 
-**Task Dependencies Table**:
+**Task Dependencies Table**: ✅ Implemented
 
-```sql
-CREATE TABLE task_dependencies (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  child_task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
-  parent_task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  UNIQUE(child_task_id, parent_task_id),
-  CHECK (child_task_id != parent_task_id)
-);
-```
+**Tasks Table Extensions**: ✅ Implemented
 
-**Tasks Table Extensions**:
+**Additional Indexes**: ✅ Implemented
 
-- `parent_count INTEGER DEFAULT 0`
-- `has_unfinished_dependencies BOOLEAN DEFAULT FALSE`
-
-**Additional Indexes**:
-
-- Index on `task_dependencies(child_task_id)`
-- Index on `task_dependencies(parent_task_id)`
-- Composite index on `task_dependencies(child_task_id, parent_task_id)`
+See Task Dependencies Table section above for full details.
 
 ### Encryption Architecture (Deferred)
 
@@ -369,6 +453,18 @@ DB_IDLE_TIMEOUT=30000
 - Priority: 1-4 (Low to Urgent)
 - Status: Must be one of: 'todo', 'in_progress', 'done', 'cancelled'
 - Deadline: Optional, future date recommended
+- Parent Count: Integer, maintained by application logic (default: 0)
+- Has Unfinished Dependencies: Boolean, maintained by application logic (default: FALSE)
+
+### Task Dependencies
+
+- Child Task: Must reference existing task (CASCADE delete)
+- Parent Task: Must reference existing task (CASCADE delete)
+- Uniqueness: Cannot create duplicate (child_task_id, parent_task_id) relationships
+- Self-Reference: Cannot create dependency where child_task_id = parent_task_id
+- Project Boundary: Both tasks must be in same project (enforced by application logic)
+- Circular Dependencies: Prevented by application logic (not database constraint)
+- Maximum Depth: 16 levels of ancestry (enforced by application logic)
 
 ## Backup and Recovery
 
@@ -405,8 +501,77 @@ DB_IDLE_TIMEOUT=30000
 - Database connectivity validated on startup
 - Schema integrity checked via health endpoints
 
+## Dependency System Design
+
+### Adjacency List Pattern
+
+ToDoLo uses the Adjacency List pattern for storing task dependencies. This approach stores direct parent-child relationships in a separate table, requiring recursive queries for ancestor/descendant traversal.
+
+**Advantages**:
+- Simple to understand and implement
+- Flexible for ToDoLo's dependency needs
+- Good balance of simplicity and performance for typical project sizes
+- Easier to maintain and debug
+- Sufficient for MVP requirements (up to 16 levels depth)
+
+**Trade-offs**:
+- Requires recursive queries for ancestor/descendant traversal
+- Performance acceptable for typical project sizes (hundreds of tasks)
+- Can be optimized with proper indexes and computed columns
+- Future enhancement: Consider Closure Table if performance becomes issue with very large dependency trees
+
+### Computed Columns Strategy
+
+The `parent_count` and `has_unfinished_dependencies` columns are denormalized for performance optimization:
+
+- **parent_count**: Allows quick filtering of root tasks (parent_count = 0) without joins
+- **has_unfinished_dependencies**: Allows quick Focus Mode filtering without recursive queries
+
+These columns are maintained by application logic (not database triggers in MVP). When dependencies are created, updated, or deleted, the application updates these columns accordingly.
+
+**Future Enhancement**: Database triggers could automatically maintain these columns, reducing application complexity.
+
+### Query Patterns
+
+**Finding Root Tasks** (tasks with no dependencies):
+```sql
+SELECT * FROM tasks WHERE parent_count = 0;
+```
+
+**Finding Actionable Tasks** (Focus Mode):
+```sql
+SELECT * FROM tasks
+WHERE has_unfinished_dependencies = FALSE
+  AND status != 'done';
+```
+
+**Finding All Parents of a Task**:
+```sql
+SELECT t.* FROM tasks t
+JOIN task_dependencies td ON t.id = td.parent_task_id
+WHERE td.child_task_id = $1;
+```
+
+**Finding All Children of a Task**:
+```sql
+SELECT t.* FROM tasks t
+JOIN task_dependencies td ON t.id = td.child_task_id
+WHERE td.parent_task_id = $1;
+```
+
+**Finding All Ancestors** (recursive query):
+```sql
+WITH RECURSIVE ancestors AS (
+  SELECT parent_task_id FROM task_dependencies WHERE child_task_id = $1
+  UNION
+  SELECT td.parent_task_id FROM task_dependencies td
+  JOIN ancestors a ON td.child_task_id = a.parent_task_id
+)
+SELECT t.* FROM tasks t JOIN ancestors a ON t.id = a.parent_task_id;
+```
+
 ---
 
 **Last Updated**: November 23, 2025
-**Schema Version**: 1.0.0
-**Migration Count**: 3
+**Schema Version**: 2.0.0
+**Migration Count**: 4

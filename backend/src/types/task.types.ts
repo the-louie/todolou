@@ -41,6 +41,12 @@ export interface Task {
 
   /** Last task modification timestamp */
   updated_at: Date;
+
+  /** Number of direct parent dependencies (computed column, maintained by application logic) */
+  parent_count: number;
+
+  /** Whether task has any unfinished parent dependencies (computed column, maintained by application logic) */
+  has_unfinished_dependencies: boolean;
 }
 
 export interface TaskResponse {
@@ -73,6 +79,12 @@ export interface TaskResponse {
 
   /** Last task modification timestamp */
   updated_at: Date;
+
+  /** Number of direct parent dependencies */
+  parent_count: number;
+
+  /** Whether task has any unfinished parent dependencies */
+  has_unfinished_dependencies: boolean;
 
   /** Populated assignee information (optional, for detailed responses) */
   assignee?: UserResponse;
@@ -164,6 +176,8 @@ export interface TaskRow {
   deadline: Date | null;
   created_at: Date;
   updated_at: Date;
+  parent_count: number;
+  has_unfinished_dependencies: boolean;
 }
 
 /**
@@ -181,6 +195,8 @@ export function taskFromRow(row: TaskRow): Task {
     deadline: row.deadline,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    parent_count: row.parent_count,
+    has_unfinished_dependencies: row.has_unfinished_dependencies,
   };
 }
 
@@ -199,6 +215,8 @@ export function taskToResponse(task: Task): TaskResponse {
     deadline: task.deadline,
     created_at: task.created_at,
     updated_at: task.updated_at,
+    parent_count: task.parent_count,
+    has_unfinished_dependencies: task.has_unfinished_dependencies,
   };
 }
 
@@ -260,4 +278,73 @@ export interface TaskStats {
 
   /** Tasks due this week */
   due_this_week: number;
+}
+
+/**
+ * Task dependency relationship
+ * Represents a parent-child relationship between tasks
+ */
+export interface TaskDependency {
+  /** UUID primary key */
+  id: string;
+
+  /** Child task ID (task that depends on parent) */
+  child_task_id: string;
+
+  /** Parent task ID (task that child depends on) */
+  parent_task_id: string;
+
+  /** When the dependency was created */
+  created_at: Date;
+}
+
+/**
+ * Database row representation for task_dependencies table
+ */
+export interface TaskDependencyRow {
+  id: string;
+  child_task_id: string;
+  parent_task_id: string;
+  created_at: Date;
+}
+
+/**
+ * Request to create a dependency relationship
+ */
+export interface CreateDependencyRequest {
+  /** Parent task ID (task that child will depend on) */
+  parent_task_id: string;
+}
+
+/**
+ * Response containing dependency information for a task
+ */
+export interface TaskDependenciesResponse {
+  /** Array of parent tasks (tasks this task depends on) */
+  parents: Array<{
+    id: string;
+    title: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+  }>;
+
+  /** Array of child tasks (tasks that depend on this task) */
+  children: Array<{
+    id: string;
+    title: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+  }>;
+}
+
+/**
+ * Converts a database row to a TaskDependency interface
+ */
+export function taskDependencyFromRow(row: TaskDependencyRow): TaskDependency {
+  return {
+    id: row.id,
+    child_task_id: row.child_task_id,
+    parent_task_id: row.parent_task_id,
+    created_at: row.created_at,
+  };
 }

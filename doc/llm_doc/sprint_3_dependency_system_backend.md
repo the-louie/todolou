@@ -66,12 +66,12 @@ ALTER TABLE tasks ADD COLUMN has_unfinished_dependencies BOOLEAN DEFAULT FALSE;
 
 **Acceptance Criteria**:
 
-- [ ] Database migration scripts created and tested
-- [ ] Task dependencies table created with proper constraints
-- [ ] Indexes added for query performance
-- [ ] Existing task data preserved during migration
-- [ ] Schema documentation updated with dependency relationships
-- [ ] Database diagram created showing relationship structure
+- [x] Database migration scripts created and tested
+- [x] Task dependencies table created with proper constraints
+- [x] Indexes added for query performance
+- [x] Existing task data preserved during migration
+- [x] Schema documentation updated with dependency relationships
+- [x] Database diagram created showing relationship structure
 
 **Dependencies**: Sprint 1 completion (existing database schema)
 **Deliverables**: Extended database schema supporting task dependency relationships
