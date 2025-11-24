@@ -348,3 +348,45 @@ export function taskDependencyFromRow(row: TaskDependencyRow): TaskDependency {
     created_at: row.created_at,
   };
 }
+
+/**
+ * Actionable task response with inherited priority and dependency counts
+ */
+export interface ActionableTaskResponse extends TaskResponse {
+  /** Inherited priority calculated from ancestor priorities */
+  inheritedPriority: number;
+
+  /** Total number of parent dependencies */
+  parentCount: number;
+
+  /** Number of completed parent dependencies */
+  completedParents: number;
+}
+
+/**
+ * Response for actionable task list with pagination
+ */
+export interface ActionableTaskListResponse extends TaskListResponse {
+  /** Whether more pages exist */
+  hasMore: boolean;
+
+  /** Tasks with inherited priority information */
+  tasks: ActionableTaskResponse[];
+}
+
+/**
+ * Response for single task actionable check
+ */
+export interface TaskActionableResponse {
+  /** Whether the task is actionable */
+  isActionable: boolean;
+
+  /** Task details */
+  task: TaskResponse;
+
+  /** Total number of parent dependencies */
+  parentCount: number;
+
+  /** Number of completed parent dependencies */
+  completedParents: number;
+}

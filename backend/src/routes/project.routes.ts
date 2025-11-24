@@ -15,6 +15,7 @@ import {
   unarchiveProject,
   getProjectStats
 } from '../controllers/project.controller.js';
+import { getProjectActionableTasks } from '../controllers/focus-mode.controller.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
@@ -85,5 +86,16 @@ router.put('/:id/archive', archiveProject);
  * PUT /api/projects/:id/unarchive
  */
 router.put('/:id/unarchive', unarchiveProject);
+
+/**
+ * Get all actionable tasks for a project (Focus Mode)
+ *
+ * GET /api/projects/:projectId/actionable-tasks
+ *
+ * Query parameters:
+ * - page: number (default: 1)
+ * - limit: number (default: 20, max: 100)
+ */
+router.get('/:projectId/actionable-tasks', getProjectActionableTasks);
 
 export default router;

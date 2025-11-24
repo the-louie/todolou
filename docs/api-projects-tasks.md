@@ -1002,6 +1002,154 @@ Example: `GET /api/projects/123/tasks?status=done&priority=4`
 
 ---
 
+## Focus Mode API
+
+### GET /api/tasks/:taskId/actionable
+
+Check if a single task is actionable (has no unfinished dependencies).
+
+#### Path Parameters
+
+- `taskId` (UUID, required): Task ID
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Task actionable status retrieved successfully",
+  "data": {
+    "isActionable": true,
+    "task": {
+      "id": "660e8400-e29b-41d4-a716-446655440001",
+      "title": "Task Title",
+      "description": "Task description",
+      "project_id": "550e8400-e29b-41d4-a716-446655440000",
+      "assignee_id": null,
+      "priority": 3,
+      "status": "todo",
+      "deadline": "2025-12-01T00:00:00Z",
+      "parent_count": 2,
+      "has_unfinished_dependencies": false,
+      "created_at": "2025-11-23T10:30:00.000Z",
+      "updated_at": "2025-11-23T10:30:00.000Z"
+    },
+    "parentCount": 2,
+    "completedParents": 2
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+- `400 Bad Request`: Invalid task ID format
+- `404 Not Found`: Task not found or access denied
+
+---
+
+### GET /api/projects/:projectId/actionable-tasks
+
+Get all actionable tasks for a project (Focus Mode). Returns tasks that can be worked on right now because all their dependencies are completed.
+
+#### Path Parameters
+
+- `projectId` (UUID, required): Project ID
+
+#### Query Parameters
+
+- `page` (number, optional): Page number (default: 1, minimum: 1)
+- `limit` (number, optional): Items per page (default: 20, minimum: 1, maximum: 100)
+
+#### Response
+
+**Status**: `200 OK`
+
+```json
+{
+  "message": "Actionable tasks retrieved successfully",
+  "data": {
+    "tasks": [
+      {
+        "id": "660e8400-e29b-41d4-a716-446655440001",
+        "title": "Task Title",
+        "description": "Task description",
+        "project_id": "550e8400-e29b-41d4-a716-446655440000",
+        "assignee_id": null,
+        "priority": 3,
+        "inheritedPriority": 2.8,
+        "status": "todo",
+        "deadline": "2025-12-01T00:00:00Z",
+        "parent_count": 2,
+        "has_unfinished_dependencies": false,
+        "parentCount": 2,
+        "completedParents": 2,
+        "created_at": "2025-11-23T10:30:00.000Z",
+        "updated_at": "2025-11-23T10:30:00.000Z"
+      }
+    ],
+    "total": 15,
+    "page": 1,
+    "limit": 20,
+    "hasMore": false
+  },
+  "timestamp": "2025-11-23T10:30:00.000Z"
+}
+```
+
+#### Error Responses
+
+- `400 Bad Request`: Invalid project ID format or invalid pagination parameters
+- `404 Not Found`: Project not found or access denied
+
+#### Notes
+
+- Tasks are ordered by inherited priority (descending), then by base priority, then by creation date
+- Inherited priority is calculated using the formula: `median(ancestor_priorities) × constant × parent_count`
+- Only tasks with status != 'done' and status != 'cancelled' are returned
+- Only tasks with `has_unfinished_dependencies = FALSE` are returned
+- Empty array is returned if project has no actionable tasks (not an error)
+
+---
+
+## Focus Mode Algorithm
+
+### Actionable Task Definition
+
+A task is actionable if:
+
+1. Task status is not 'done' (completed tasks are not actionable)
+2. Task status is not 'cancelled' (cancelled tasks are not actionable)
+3. Task has no parent dependencies (parent_count = 0), OR
+4. All parent dependencies are completed (has_unfinished_dependencies = FALSE)
+
+### Priority Inheritance
+
+Focus Mode calculates inherited priority for actionable tasks using the formula:
+
+```
+inheritedPriority = median(ancestor_priorities) × constant × parent_count
+```
+
+Where:
+- `ancestor_priorities`: All ancestor task priorities (up to 16 levels deep)
+- `constant`: 1.0 (default weighting factor)
+- `parent_count`: Number of direct parent dependencies
+
+**Special Cases**:
+- If task has no ancestors: uses task's own priority instead of median
+- Inherited priority is clamped to range 1.0 - 4.0
+- Inherited priority is rounded to 1 decimal place
+
+**Example**:
+- Task has priority 2
+- Ancestors have priorities [3, 4, 3] → median = 3
+- parent_count = 2
+- inheritedPriority = 3 × 1.0 × 2 = 6.0 → clamped to 4.0
+
+---
+
 **Last Updated**: November 23, 2025
 **API Version**: 1.0.0
 **Base Path**: `/api`

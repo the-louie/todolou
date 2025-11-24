@@ -24,6 +24,7 @@ import {
   getTaskChildren,
   getTaskAncestors
 } from '../controllers/dependency.controller.js';
+import { getTaskActionable } from '../controllers/focus-mode.controller.js';
 import { authenticateToken } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
@@ -82,6 +83,13 @@ router.get('/:taskId/children', getTaskChildren);
  * GET /api/tasks/:taskId/ancestors
  */
 router.get('/:taskId/ancestors', getTaskAncestors);
+
+/**
+ * Check if a task is actionable (Focus Mode)
+ *
+ * GET /api/tasks/:taskId/actionable
+ */
+router.get('/:taskId/actionable', getTaskActionable);
 
 /**
  * Get task by ID

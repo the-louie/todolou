@@ -211,12 +211,12 @@ GET /api/projects/:id/actionable-tasks
 
 **Acceptance Criteria**:
 
-- [ ] Focus Mode algorithm correctly identifies actionable tasks
-- [ ] API endpoints return properly filtered task lists
-- [ ] Priority inheritance calculations implemented
-- [ ] Performance acceptable for projects with 100+ tasks
-- [ ] Edge cases handled (no dependencies, all dependencies complete, circular deps blocked)
-- [ ] Comprehensive unit tests for Focus Mode logic
+- [x] Focus Mode algorithm correctly identifies actionable tasks
+- [x] API endpoints return properly filtered task lists
+- [x] Priority inheritance calculations implemented
+- [x] Performance acceptable for projects with 100+ tasks
+- [x] Edge cases handled (no dependencies, all dependencies complete, circular deps blocked)
+- [x] Comprehensive unit tests for Focus Mode logic
 
 **Dependencies**: TD-011, TD-012 (Dependency schema and CRUD API)
 **Deliverables**: Functional Focus Mode backend with actionable task filtering and priority inheritance
