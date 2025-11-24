@@ -195,6 +195,10 @@ body {
   color: var(--color-text);
   background-color: var(--color-background);
   transition: background-color var(--transition-base), color var(--transition-base);
+  overflow-x: hidden;
+  max-width: 100vw;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 #root {
