@@ -52,13 +52,13 @@ ToDoLo is a dependency-driven task management app that shows only actionable tas
 
 **Acceptance Criteria**:
 
-- [ ] React Router configured with all main routes
-- [ ] Core layout components created and responsive
-- [ ] State management contexts implemented
-- [ ] Basic UI components library established
-- [ ] Application loads without errors on all routes
-- [ ] Mobile-responsive design foundation in place
-- [ ] Component documentation created
+- [x] React Router configured with all main routes
+- [x] Core layout components created and responsive
+- [x] State management contexts implemented
+- [x] Basic UI components library established
+- [x] Application loads without errors on all routes
+- [x] Mobile-responsive design foundation in place
+- [x] Component documentation created
 
 **Dependencies**: Sprint 1 completion (backend APIs available)
 **Deliverables**: Functional React application structure with navigation and basic components
@@ -111,13 +111,13 @@ ToDoLo uses email/password authentication with plans for future MFA. Users shoul
 
 **Acceptance Criteria**:
 
-- [ ] Login form working with backend API
-- [ ] Registration form working with email validation
-- [ ] Protected routes redirect unauthenticated users
-- [ ] JWT tokens properly stored and managed
-- [ ] Logout functionality working
-- [ ] Error messages displayed appropriately
-- [ ] Loading states implemented for auth operations
+- [x] Login form working with backend API
+- [x] Registration form working with email validation
+- [x] Protected routes redirect unauthenticated users
+- [x] JWT tokens properly stored and managed
+- [x] Logout functionality working
+- [x] Error messages displayed appropriately
+- [x] Loading states implemented for auth operations
 
 **Dependencies**: TD-003 (Backend authentication API)
 **Deliverables**: Complete authentication flow with secure token management

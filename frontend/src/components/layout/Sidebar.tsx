@@ -36,7 +36,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
 
   useEffect(() => {
     // Fetch projects when sidebar mounts
-    fetchProjects(false, 1, 50);
+    fetchProjects(false, 1, 50, false);
   }, [fetchProjects]);
 
   const handleProjectClick = (projectId: string) => {
@@ -102,12 +102,16 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
 
           {isLoading ? (
             <div className="sidebar-loading" aria-label="Loading projects">
-              Loading projects...
+              <div className="sidebar-loading-skeleton">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="sidebar-project-skeleton" />
+                ))}
+              </div>
             </div>
           ) : projects.length === 0 ? (
             <div className="sidebar-empty">
-              <p>No projects yet</p>
-              <Button variant="secondary" size="sm" onClick={handleCreateProject}>
+              <p className="sidebar-empty-message">No projects yet</p>
+              <Button variant="secondary" size="sm" onClick={handleCreateProject} fullWidth>
                 Create your first project
               </Button>
             </div>
@@ -122,13 +126,28 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
                         currentProject?.id === project.id ? 'sidebar-project-item--active' : ''
                       }`}
                       onClick={() => handleProjectClick(project.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleProjectClick(project.id);
+                        }
+                      }}
                       aria-label={`Open project ${project.name}`}
                       aria-current={currentProject?.id === project.id ? 'page' : undefined}
                     >
-                      <span className="sidebar-project-name">{project.name}</span>
-                      {project.description && (
-                        <span className="sidebar-project-description">{project.description}</span>
-                      )}
+                      <div className="sidebar-project-content">
+                        <span className="sidebar-project-name" title={project.name}>
+                          {project.name}
+                        </span>
+                        {project.description && (
+                          <span className="sidebar-project-description" title={project.description}>
+                            {project.description.length > 50
+                              ? `${project.description.substring(0, 50)}...`
+                              : project.description}
+                          </span>
+                        )}
+                      </div>
+                      <span className="sidebar-project-indicator" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -140,7 +159,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
               <summary className="sidebar-archived-summary">
                 Archived ({projects.filter((p) => p.is_archived).length})
               </summary>
-              <ul className="sidebar-project-list" role="list">
+              <ul className="sidebar-project-list sidebar-project-list--archived" role="list">
                 {projects
                   .filter((p) => p.is_archived)
                   .map((project) => (
@@ -148,9 +167,20 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose }) => {
                       <button
                         className="sidebar-project-item sidebar-project-item--archived"
                         onClick={() => handleProjectClick(project.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleProjectClick(project.id);
+                          }
+                        }}
                         aria-label={`Open archived project ${project.name}`}
                       >
-                        <span className="sidebar-project-name">{project.name}</span>
+                        <div className="sidebar-project-content">
+                          <span className="sidebar-project-name" title={project.name}>
+                            {project.name}
+                          </span>
+                        </div>
+                        <span className="sidebar-project-indicator sidebar-project-indicator--archived" aria-hidden="true" />
                       </button>
                     </li>
                   ))}

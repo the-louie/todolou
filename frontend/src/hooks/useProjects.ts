@@ -88,11 +88,11 @@ export const useProjects = (): UseProjectsReturn => {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const response: ProjectListResponse = await projectService.getProjects(
+        const response: ProjectListResponse = await projectService.getProjects({
           includeArchived,
           page,
-          limit
-        );
+          limit,
+        });
 
         setState((prev) => ({
           ...prev,
@@ -202,7 +202,8 @@ export const useProjects = (): UseProjectsReturn => {
       setState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        const success: boolean = await projectService.deleteProject(id, softDelete);
+        await projectService.deleteProject(id, softDelete);
+        const success = true;
 
         if (success) {
           setState((prev) => ({
@@ -230,16 +231,60 @@ export const useProjects = (): UseProjectsReturn => {
 
   const archiveProject = useCallback(
     async (id: string): Promise<ProjectResponse | null> => {
-      return updateProject(id, { is_archived: true });
+      setState((prev) => ({ ...prev, isLoading: true, error: null }));
+
+      try {
+        const project: ProjectResponse = await projectService.archiveProject(id);
+
+        setState((prev) => ({
+          ...prev,
+          projects: prev.projects.map((p) => (p.id === id ? project : p)),
+          currentProject: prev.currentProject?.id === id ? project : prev.currentProject,
+          isLoading: false,
+          lastFetch: null, // Invalidate cache
+        }));
+
+        return project;
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Failed to archive project';
+        setState((prev) => ({
+          ...prev,
+          isLoading: false,
+          error: errorMessage,
+        }));
+        return null;
+      }
     },
-    [updateProject]
+    []
   );
 
   const unarchiveProject = useCallback(
     async (id: string): Promise<ProjectResponse | null> => {
-      return updateProject(id, { is_archived: false });
+      setState((prev) => ({ ...prev, isLoading: true, error: null }));
+
+      try {
+        const project: ProjectResponse = await projectService.unarchiveProject(id);
+
+        setState((prev) => ({
+          ...prev,
+          projects: prev.projects.map((p) => (p.id === id ? project : p)),
+          currentProject: prev.currentProject?.id === id ? project : prev.currentProject,
+          isLoading: false,
+          lastFetch: null, // Invalidate cache
+        }));
+
+        return project;
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Failed to unarchive project';
+        setState((prev) => ({
+          ...prev,
+          isLoading: false,
+          error: errorMessage,
+        }));
+        return null;
+      }
     },
-    [updateProject]
+    []
   );
 
   const fetchStats = useCallback(
